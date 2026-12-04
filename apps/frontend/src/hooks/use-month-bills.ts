@@ -28,6 +28,21 @@ export type MonthBill =
       isPaid: boolean
       transaction: Transaction
     }
+  | {
+      // A template charged several times in the month, with its charges.
+      key: string
+      source: 'group'
+      description: string
+      category: string
+      type: TransactionType
+      amount: number // sum of this month's charges
+      dueDate: string // first charge, or the template's usual day
+      isPaid: false
+      pending: RecurringPendingItem
+      charges: Transaction[]
+      unpaidAmount: number
+      unpaidCount: number
+    }
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0')
@@ -54,7 +69,34 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
   const transactions = useTransactions(range)
 
   const bills = useMemo(() => {
-    const fromRecurring: MonthBill[] = (recurring.data ?? []).map((item) => ({
+    const pending = recurring.data ?? []
+    const multiIds = new Set(pending.filter((item) => item.multiplePerMonth).map((item) => item.templateId))
+    const ledger = transactions.data ?? []
+
+    const groups: MonthBill[] = pending
+      .filter((item) => item.multiplePerMonth)
+      .map((item) => {
+        const charges = ledger
+          .filter((tx) => tx.parentTransactionId === item.templateId)
+          .sort((a, b) => a.date.localeCompare(b.date))
+        const unpaid = charges.filter((tx) => !tx.isPaid)
+        return {
+          key: `g-${item.templateId}`,
+          source: 'group',
+          description: item.description,
+          category: item.category,
+          type: item.type,
+          amount: charges.reduce((total, tx) => total + tx.amount, 0),
+          dueDate: charges[0] ? isoToDateInput(charges[0].date) : dueDateFor(year, month, item.suggestedDueDay),
+          isPaid: false,
+          pending: item,
+          charges,
+          unpaidAmount: unpaid.reduce((total, tx) => total + tx.amount, 0),
+          unpaidCount: unpaid.length,
+        }
+      })
+
+    const fromRecurring: MonthBill[] = pending.filter((item) => !item.multiplePerMonth).map((item) => ({
       key: `r-${item.templateId}`,
       source: 'recurring',
       description: item.description,
@@ -65,7 +107,9 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
       isPaid: false,
       pending: item,
     }))
-    const fromLedger: MonthBill[] = (transactions.data ?? []).map((tx) => ({
+    const fromLedger: MonthBill[] = ledger
+      .filter((tx) => tx.parentTransactionId == null || !multiIds.has(tx.parentTransactionId))
+      .map((tx) => ({
       key: `t-${tx.id}`,
       source: 'transaction',
       description: tx.description,
@@ -76,20 +120,26 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
       isPaid: tx.isPaid,
       transaction: tx,
     }))
-    return [...fromRecurring, ...fromLedger].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    return [...groups, ...fromRecurring, ...fromLedger].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   }, [recurring.data, transactions.data, year, month])
 
   const open = bills.filter((bill) => !bill.isPaid)
   const done = bills.filter((bill) => bill.isPaid)
 
+  // What is still owed: groups count only their unpaid charges.
+  const owed = (bill: MonthBill) => (bill.source === 'group' ? bill.unpaidAmount : bill.amount)
   const sum = (items: MonthBill[], type: TransactionType) =>
-    items.filter((bill) => bill.type === type).reduce((total, bill) => total + bill.amount, 0)
+    items.filter((bill) => bill.type === type).reduce((total, bill) => total + owed(bill), 0)
+  const openCount = (type: TransactionType) =>
+    open
+      .filter((bill) => bill.type === type)
+      .reduce((count, bill) => count + (bill.source === 'group' ? bill.unpaidCount : 1), 0)
 
   return {
     bills,
     open,
     done,
-    openExpenseCount: open.filter((bill) => bill.type === 'Expense').length,
+    openExpenseCount: openCount('Expense'),
     openExpenseTotal: sum(open, 'Expense'),
     openIncomeTotal: sum(open, 'Income'),
     // Recurring templates not launched yet still count toward the month forecast.

@@ -107,6 +107,8 @@ export interface RecurringPendingItem {
   suggestedDueDay: number
   type: TransactionType
   frequency: RecurrenceFrequency
+  // Charged any number of times in the month (e.g. sessions).
+  multiplePerMonth: boolean
 }
 
 export interface RecurringPlan {
@@ -124,6 +126,7 @@ export interface RecurringPlan {
   lastOccurrenceDate: string | null
   isActive: boolean
   isPaused: boolean
+  multiplePerMonth: boolean
 }
 
 export interface RecurringSkippedItem {

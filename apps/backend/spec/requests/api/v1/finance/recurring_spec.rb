@@ -117,4 +117,47 @@ describe 'Finance recurring' do
       expect(root.child_transactions.last.is_paid).to be(false)
     end
   end
+  describe 'recurring templates charged several times per month' do
+    let(:period) { { start: Time.current.beginning_of_month.iso8601, end: Time.current.end_of_month.iso8601 } }
+
+    def launch(root, day)
+      post '/api/v1/finance/recurring/occurrence',
+           params: { templateId: root.id, amount: 150, dueDate: Time.current.change(day:).iso8601, isPaid: true },
+           headers: auth_headers, as: :json
+    end
+
+    it 'accepts several occurrences in the same month' do
+      root = recurring_root(recurrence_multiple: true)
+
+      launch(root, 3)
+      launch(root, 10)
+
+      expect(response).to have_http_status(:created)
+      expect(root.child_transactions.count).to eq(2)
+    end
+
+    it 'keeps the template pending after an occurrence, unlike a regular one' do
+      multi = recurring_root(description: 'Fono', recurrence_multiple: true)
+      single = recurring_root(description: 'Internet')
+      launch(multi, 3)
+      launch(single, 3)
+
+      get '/api/v1/finance/recurring/pending', params: period, headers: auth_headers
+
+      ids = response.parsed_body.pluck('templateId')
+      expect(ids).to include(multi.id)
+      expect(ids).not_to include(single.id)
+      expect(response.parsed_body.find { |i| i['templateId'] == multi.id }['multiplePerMonth']).to be(true)
+    end
+
+    it 'toggles the flag through update' do
+      root = recurring_root
+
+      put "/api/v1/finance/recurring/#{root.id}", params: { multiplePerMonth: true }, headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(root.reload.recurrence_multiple).to be(true)
+      expect(response.parsed_body['multiplePerMonth']).to be(true)
+    end
+  end
 end

@@ -5,6 +5,7 @@ import { toDateInputValue } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
 import type { Category, RecurringPlan, RecurrenceFrequency } from '@/types/finance'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DateField } from '@/components/ui/date-field'
@@ -52,6 +53,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
   const [startDate, setStartDate] = useState('')
   const [recurrenceEndDate, setRecurrenceEndDate] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [multiplePerMonth, setMultiplePerMonth] = useState(false)
 
   useEffect(() => {
     if (open && plan) {
@@ -62,6 +64,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
       setStartDate(toDateInputValue(plan.startDate))
       setRecurrenceEndDate(plan.recurrenceEndDate ? toDateInputValue(plan.recurrenceEndDate) : '')
       setCategoryId(String(plan.categoryId))
+      setMultiplePerMonth(plan.multiplePerMonth ?? false)
     }
   }, [open, plan])
 
@@ -78,6 +81,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
         startDate: toIso(startDate),
         recurrenceEndDate: recurrenceEndDate ? toIso(recurrenceEndDate) : null,
         categoryId: Number(categoryId),
+        multiplePerMonth,
       },
     })
     onOpenChange(false)
@@ -170,6 +174,21 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
               <DateField value={recurrenceEndDate} onChange={setRecurrenceEndDate} />
             </div>
           </div>
+          <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
+            <Checkbox
+              id="multiple-edit"
+              checked={multiplePerMonth}
+              onCheckedChange={(value) => setMultiplePerMonth(value === true)}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium">Pode cobrar várias vezes no mês</span>
+              <span className="block text-xs text-muted-foreground">
+                Para consultas, sessões, aulas avulsas… No Resumo ela vira um grupo onde você adiciona cada
+                cobrança com a data.
+              </span>
+            </span>
+          </label>
           <p className="text-xs text-muted-foreground">
             Defina uma data de fim para encerrar a recorrência sem removê-la do histórico.
           </p>

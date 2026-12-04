@@ -9,6 +9,7 @@ import { addMonthsToDateInput, formatCurrency } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
 import { COMMON_CURRENCIES, type BankAccount, type Category, type CreditCard } from '@/types/finance'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DateField } from '@/components/ui/date-field'
@@ -107,6 +108,7 @@ export function TransactionWizard({
   const [creditCardId, setCreditCardId] = useState('none')
   const [bankAccountId, setBankAccountId] = useState('none')
   const [frequency, setFrequency] = useState('Monthly')
+  const [multiplePerMonth, setMultiplePerMonth] = useState(false)
   const [recurringType, setRecurringType] = useState<'Income' | 'Expense'>(defaultRecurringType)
   const [parcels, setParcels] = useState<Parcel[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -147,6 +149,7 @@ export function TransactionWizard({
     setBankAccountId('none')
     setFrequency('Monthly')
     setRecurringType(defaultRecurringType)
+    setMultiplePerMonth(false)
     setParcels([])
     setError(null)
   }
@@ -219,6 +222,7 @@ export function TransactionWizard({
             frequency: frequency as 'Monthly',
             startDate: toIso(date),
             currency,
+            multiplePerMonth: frequency === 'Monthly' && multiplePerMonth,
             ...categoryFields(),
           })
         } else {
@@ -392,6 +396,24 @@ export function TransactionWizard({
                 </Select>
               </div>
             </div>
+          ) : null}
+
+          {mode === 'recurring' && frequency === 'Monthly' ? (
+            <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
+              <Checkbox
+                id="multiple-new"
+                checked={multiplePerMonth}
+                onCheckedChange={(value) => setMultiplePerMonth(value === true)}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">Pode cobrar várias vezes no mês</span>
+                <span className="block text-xs text-muted-foreground">
+                  Para consultas, sessões, aulas avulsas… No Resumo ela vira um grupo onde você adiciona cada
+                  cobrança com a data.
+                </span>
+              </span>
+            </label>
           ) : null}
 
           <div className="grid grid-cols-2 gap-3">

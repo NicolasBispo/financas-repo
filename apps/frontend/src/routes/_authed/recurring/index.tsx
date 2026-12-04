@@ -109,6 +109,7 @@ function RecurringPage() {
                         <Badge variant="secondary">Encerrada</Badge>
                       ) : null}
                       {plan.isPaused ? <Badge variant="outline">Pausada</Badge> : null}
+                      {plan.multiplePerMonth ? <Badge variant="secondary">Várias por mês</Badge> : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {plan.category} · {FREQUENCY_LABELS[plan.frequency] ?? plan.frequency} ·{' '}

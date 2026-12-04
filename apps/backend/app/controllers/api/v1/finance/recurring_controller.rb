@@ -33,6 +33,7 @@ module API
             recurrence_end_date: parse_time(params[:recurrenceEndDate]),
             currency_code: currency
           )
+          root.recurrence_multiple = cast_boolean(params[:multiplePerMonth]) if params.key?(:multiplePerMonth)
           root.save!
           render json: ::Finance::TransactionSerializer.call(with_associations(root)), status: :created
         end
@@ -75,7 +76,8 @@ module API
         def pending
           start_at, end_at = period_bounds
           templates = pending_templates(start_at, end_at)
-          covered = covered_template_ids(templates.map(&:id), start_at, end_at)
+          covered = covered_template_ids(templates.reject(&:recurrence_multiple).map(&:id), start_at, end_at)
+          covered += skipped_template_ids(templates.select(&:recurrence_multiple).map(&:id), start_at)
 
           items = templates.reject { |t| covered.include?(t.id) }.map do |template|
             {
@@ -85,7 +87,8 @@ module API
               suggestedAmount: template.amount.to_f,
               suggestedDueDay: template.date.day,
               type: template.transaction_type.camelize,
-              frequency: template.recurrence_frequency.camelize
+              frequency: template.recurrence_frequency.camelize,
+              multiplePerMonth: template.recurrence_multiple
             }
           end
           render json: items
@@ -98,7 +101,7 @@ module API
                                  .find(params[:templateId])
           due_date = parse_time(params[:dueDate]) || Time.current
 
-          if occurrence_exists?(template, due_date)
+          if !template.recurrence_multiple && occurrence_exists?(template, due_date)
             raise ArgumentError, 'Recurring transaction already configured for this month.'
           end
 
@@ -177,6 +180,7 @@ module API
           end
 
           root.recurrence_paused = cast_boolean(params[:recurrencePaused]) if params.key?(:recurrencePaused)
+          root.recurrence_multiple = cast_boolean(params[:multiplePerMonth]) if params.key?(:multiplePerMonth)
 
           return unless params.key?(:categoryId) || params.key?(:category)
 

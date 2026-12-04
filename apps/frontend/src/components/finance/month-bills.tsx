@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Check, ChevronDown, Loader2, MoreHorizontal, RefreshCw, Undo2 } from 'lucide-react'
+import { Check, ChevronDown, Loader2, MoreHorizontal, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useBulkSetPaid,
   useCreateRecurringOccurrence,
+  useDeleteSpreadsheetRow,
   useSkipRecurringPeriod,
   useUpdateRecurring,
 } from '@/hooks/use-finance'
-import { todayInput, type MonthBill } from '@/hooks/use-month-bills'
+import { dueDateFor, todayInput, type MonthBill } from '@/hooks/use-month-bills'
 import { cn } from '@/lib/utils'
 import { dateInputToBR, formatCurrency } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
@@ -30,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { BankAccount } from '@/types/finance'
+import type { BankAccount, Transaction } from '@/types/finance'
 
 interface MonthBillsProps {
   open: MonthBill[]
@@ -58,6 +59,10 @@ function paidLabel(bill: MonthBill): string {
 function BillMeta({ bill }: { bill: MonthBill }) {
   const parts: string[] = [bill.category]
   if (bill.source === 'recurring') parts.push('fixa do mês')
+  if (bill.source === 'group') {
+    const count = bill.charges.length
+    parts.push(count === 0 ? 'nenhuma cobrança ainda' : `${count} ${count === 1 ? 'cobrança' : 'cobranças'} no mês`)
+  }
   if (bill.source === 'transaction') {
     const tx = bill.transaction
     if (tx.creditCardName) parts.push(tx.creditCardName)
@@ -86,6 +91,226 @@ function DueBadge({ bill }: { bill: MonthBill }) {
   )
 }
 
+// Date to prefill a new charge: today when browsing the current month,
+// otherwise the template's usual day in the selected month.
+function defaultChargeDate(year: number, month: number, day: number): string {
+  const today = todayInput()
+  return today.startsWith(`${year}-${String(month).padStart(2, '0')}`) ? today : dueDateFor(year, month, day)
+}
+
+function ChargeRow({ charge, isIncome }: { charge: Transaction; isIncome: boolean }) {
+  const setPaid = useBulkSetPaid()
+  const remove = useDeleteSpreadsheetRow()
+  const busy = setPaid.isPending || remove.isPending
+  const date = new Date(charge.date)
+  const label = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
+
+  return (
+    <li className="flex items-center gap-2 py-1.5 text-sm">
+      <span className="w-12 shrink-0 text-center text-xs tabular-nums text-muted-foreground">{label}</span>
+      <span className={cn('flex-1 tabular-nums', charge.isPaid && 'text-muted-foreground')}>
+        {formatCurrency(charge.amount, charge.currency)}
+      </span>
+      {charge.isPaid ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setPaid.mutate({ ids: [charge.id], isPaid: false })}
+          className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+          title="Clique para desfazer"
+        >
+          <Check className="size-3" />
+          {isIncome ? 'Recebida' : 'Paga'}
+        </button>
+      ) : (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          onClick={() => setPaid.mutate({ ids: [charge.id], isPaid: true })}
+        >
+          {isIncome ? 'Recebi' : 'Paguei'}
+        </Button>
+      )}
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        disabled={busy}
+        aria-label="Remover cobrança"
+        title="Remover cobrança"
+        onClick={() => {
+          if (window.confirm(`Remover a cobrança de ${label}?`)) remove.mutate(charge.id)
+        }}
+      >
+        {remove.isPending ? <Loader2 className="size-3 animate-spin" /> : <X className="size-3" />}
+      </Button>
+    </li>
+  )
+}
+
+function GroupRow({
+  bill,
+  year,
+  month,
+  currency,
+  banks,
+}: {
+  bill: Extract<MonthBill, { source: 'group' }>
+  year: number
+  month: number
+  currency: string
+  banks: BankAccount[]
+}) {
+  const createOccurrence = useCreateRecurringOccurrence()
+  const skipPeriod = useSkipRecurringPeriod()
+  const updateRecurring = useUpdateRecurring()
+
+  const item = bill.pending
+  const isIncome = bill.type === 'Income'
+  const [adding, setAdding] = useState(false)
+  const [amount, setAmount] = useState(String(item.suggestedAmount))
+  const [date, setDate] = useState(() => defaultChargeDate(year, month, item.suggestedDueDay))
+  const [bankAccountId, setBankAccountId] = useState('none')
+
+  const numericAmount = parseFlexibleAmount(amount)
+  const canAdd = numericAmount > 0 && Boolean(date)
+  const busy = createOccurrence.isPending || skipPeriod.isPending || updateRecurring.isPending
+
+  function openForm() {
+    setAmount(String(item.suggestedAmount))
+    setDate(defaultChargeDate(year, month, item.suggestedDueDay))
+    setAdding(true)
+  }
+
+  function addCharge(isPaid: boolean) {
+    createOccurrence.mutate(
+      {
+        templateId: item.templateId,
+        amount: numericAmount,
+        dueDate: toNoonIso(date),
+        bankAccountId: bankAccountId === 'none' ? null : Number(bankAccountId),
+        isPaid,
+      },
+      { onSuccess: () => setAdding(false) },
+    )
+  }
+
+  return (
+    <li className="px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-3">
+        <DueBadge bill={bill} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{bill.description}</p>
+          <BillMeta bill={bill} />
+        </div>
+        <div className="shrink-0 text-right">
+          <p className={cn('text-sm font-semibold tabular-nums', isIncome && 'text-emerald-600')}>
+            {formatCurrency(bill.amount, currency)}
+          </p>
+          {bill.unpaidCount > 0 ? (
+            <p className="text-[11px] text-amber-600">{formatCurrency(bill.unpaidAmount, currency)} em aberto</p>
+          ) : null}
+        </div>
+        <Button size="sm" variant="outline" disabled={busy} onClick={openForm} className="shrink-0">
+          <Plus className="size-4" />
+          Cobrança
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon-sm" variant="ghost" disabled={busy} aria-label="Mais opções">
+              <MoreHorizontal className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {bill.charges.length === 0 ? (
+              <DropdownMenuItem onClick={() => skipPeriod.mutate({ templateId: item.templateId, year, month })}>
+                Não tem neste mês
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem
+              onClick={() => updateRecurring.mutate({ id: item.templateId, payload: { multiplePerMonth: false } })}
+            >
+              Voltar a ser uma vez por mês
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => updateRecurring.mutate({ id: item.templateId, payload: { recurrencePaused: true } })}
+            >
+              Pausar recorrência
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                if (!window.confirm(`Finalizar "${bill.description}"? Ela não aparecerá em meses futuros.`)) return
+                updateRecurring.mutate({
+                  id: item.templateId,
+                  payload: { recurrenceEndDate: endOfMonthIso(year, month) },
+                })
+              }}
+            >
+              Finalizar recorrência
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {bill.charges.length > 0 ? (
+        <ul className="mt-2 ml-15 divide-y divide-border/60 border-l border-border pl-3">
+          {bill.charges.map((charge) => (
+            <ChargeRow key={charge.id} charge={charge} isIncome={isIncome} />
+          ))}
+        </ul>
+      ) : null}
+
+      {adding ? (
+        <div className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[1fr_1fr_1fr]">
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Data da cobrança</Label>
+            <DateField value={date} onChange={setDate} />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Valor</Label>
+            <Input
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              onChange={(event) => setAmount(normalizeAmountInput(event.target.value))}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Banco</Label>
+            <Select value={bankAccountId} onValueChange={setBankAccountId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Sem banco" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem banco</SelectItem>
+                {banks.map((bank) => (
+                  <SelectItem key={bank.id} value={String(bank.id)}>
+                    {bank.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex justify-end gap-2 sm:col-span-3">
+            <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
+              Cancelar
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy || !canAdd} onClick={() => addCharge(false)}>
+              Adicionar em aberto
+            </Button>
+            <Button size="sm" disabled={busy || !canAdd} onClick={() => addCharge(true)}>
+              {createOccurrence.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+              Adicionar {isIncome ? 'recebida' : 'paga'}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
 function OpenRow({
   bill,
   year,
@@ -93,7 +318,7 @@ function OpenRow({
   currency,
   banks,
 }: {
-  bill: MonthBill
+  bill: Exclude<MonthBill, { source: 'group' }>
   year: number
   month: number
   currency: string
@@ -324,7 +549,17 @@ export function MonthBills({ open, done, isLoading, year, month, currency, banks
         </div>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
-          {open.map((bill) => (
+          {open.map((bill) =>
+            bill.source === 'group' ? (
+              <GroupRow
+                key={bill.key}
+                bill={bill}
+                year={year}
+                month={month}
+                currency={currency}
+                banks={banks}
+              />
+            ) : (
             <OpenRow
               key={bill.key}
               bill={bill}
@@ -333,7 +568,8 @@ export function MonthBills({ open, done, isLoading, year, month, currency, banks
               currency={currency}
               banks={banks}
             />
-          ))}
+            ),
+          )}
         </ul>
       )}
 

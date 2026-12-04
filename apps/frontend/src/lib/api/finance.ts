@@ -226,6 +226,7 @@ export interface CreateRecurringPayload {
   categoryId?: number
   category?: string
   currency?: string
+  multiplePerMonth?: boolean
 }
 
 export async function getRecurringPending(range: PeriodRange): Promise<RecurringPendingItem[]> {
@@ -264,6 +265,7 @@ export interface UpdateRecurringPayload {
   startDate?: string
   recurrenceEndDate?: string | null
   recurrencePaused?: boolean
+  multiplePerMonth?: boolean
   categoryId?: number
   category?: string
 }

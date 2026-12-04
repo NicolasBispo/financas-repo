@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_23_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -122,6 +122,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_23_120000) do
     t.string "payment_method"
     t.datetime "recurrence_end_date"
     t.integer "recurrence_frequency", default: 0, null: false
+    t.boolean "recurrence_multiple", default: false, null: false
+    t.boolean "recurrence_paused", default: false, null: false
     t.integer "total_installments"
     t.bigint "transaction_category_id", null: false
     t.integer "transaction_type", default: 1, null: false
@@ -274,6 +276,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_23_120000) do
     t.index ["address_id"], name: "index_real_states_on_address_id"
   end
 
+  create_table "recurring_period_skips", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "period_month", null: false
+    t.integer "period_year", null: false
+    t.bigint "recurring_template_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["recurring_template_id"], name: "index_recurring_period_skips_on_recurring_template_id"
+    t.index ["user_id", "recurring_template_id", "period_year", "period_month"], name: "idx_recurring_skips_unique_period", unique: true
+    t.index ["user_id"], name: "index_recurring_period_skips_on_user_id"
+  end
+
   create_table "settings", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "key", null: false
@@ -337,5 +351,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_23_120000) do
   add_foreign_key "properties", "addresses"
   add_foreign_key "property_advertisements", "real_states"
   add_foreign_key "real_states", "addresses"
+  add_foreign_key "recurring_period_skips", "financial_transactions", column: "recurring_template_id"
+  add_foreign_key "recurring_period_skips", "users"
   add_foreign_key "transaction_categories", "users"
 end

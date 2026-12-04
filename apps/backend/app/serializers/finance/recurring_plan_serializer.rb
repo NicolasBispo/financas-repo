@@ -32,7 +32,8 @@ module Finance
         occurrenceCount: occurrences.size,
         lastOccurrenceDate: last_occurrence&.date&.iso8601,
         isActive: active,
-        isPaused: @root.recurrence_paused
+        isPaused: @root.recurrence_paused,
+        multiplePerMonth: @root.recurrence_multiple
       }
     end
   end
