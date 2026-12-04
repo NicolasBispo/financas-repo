@@ -43,6 +43,10 @@ export interface FinanceSummary {
   totalPurchases: number
   totalFixedCosts: number
   totalInstallments: number
+  paidExpenses: number
+  unpaidExpenses: number
+  unpaidExpensesCount: number
+  receivedIncome: number
   balance: number
   budgetProgress: number
   startDate: string
@@ -88,7 +92,9 @@ export interface InstallmentPlan {
   totalAmount: number
   installmentAmount: number
   totalInstallments: number
+  paidInstallments: number
   remainingInstallments: number
+  currency: string
   startDate: string
   nextPaymentDate: string
 }

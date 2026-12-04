@@ -111,7 +111,8 @@ module API
             transaction_type: template.transaction_type,
             date: due_date,
             currency_code: template.currency_code,
-            bank_account_id: resolve_bank_account_id(params[:bankAccountId])
+            bank_account_id: resolve_bank_account_id(params[:bankAccountId]),
+            **occurrence_payment_attrs
           )
           occurrence.save!
           render json: ::Finance::TransactionSerializer.call(with_associations(occurrence)),
@@ -136,6 +137,16 @@ module API
         end
 
         private
+
+        # Lets the client launch an occurrence already settled ("Paguei"), so
+        # it doesn't need a second trip to the spreadsheet to mark it paid.
+        def occurrence_payment_attrs
+          return {} unless params.key?(:isPaid)
+
+          is_paid = cast_boolean(params[:isPaid])
+          payment_date = is_paid ? (parse_time(params[:paymentDate]) || Time.current) : nil
+          { is_paid:, payment_date: }
+        end
 
         def recurring_root_scope
           current_user.financial_transactions.where(kind: :recurring_root)

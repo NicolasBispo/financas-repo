@@ -1,6 +1,6 @@
-export function formatCurrency(amount: number, currency = 'USD'): string {
+export function formatCurrency(amount: number, currency = 'BRL'): string {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount)
   } catch {
     return `${currency} ${amount.toFixed(2)}`
   }
@@ -19,7 +19,7 @@ export function formatDate(iso: string): string {
 export function formatShortDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat(undefined, { day: '2-digit', month: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(date)
 }
 
 // First/last instant of a given month as ISO strings (UTC-safe enough for the API).

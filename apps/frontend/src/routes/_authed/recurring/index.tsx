@@ -63,14 +63,13 @@ function RecurringPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Recorrências</h1>
+          <h1 className="text-2xl font-semibold">Contas fixas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Gerencie os modelos de transações recorrentes. Remova cadastros incorretos que aparecem
-            em{' '}
+            Contas e receitas que se repetem (luz, água, salário…). Elas aparecem sozinhas todo mês em{' '}
             <Link to="/dashboard" className="underline underline-offset-2">
-              recorrências pendentes
-            </Link>
-            .
+              Resumo do mês
+            </Link>{' '}
+            para você só confirmar com “Paguei”.
           </p>
         </div>
         <TransactionWizard

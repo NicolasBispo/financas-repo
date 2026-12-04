@@ -91,4 +91,30 @@ describe 'Finance recurring' do
       expect(FinancialTransaction.exists?(occurrence.id)).to be(false)
     end
   end
+  describe 'POST /api/v1/finance/recurring/occurrence' do
+    it 'launches the occurrence already paid when isPaid is sent' do
+      root = recurring_root
+
+      post '/api/v1/finance/recurring/occurrence',
+           params: { templateId: root.id, amount: 99.9, dueDate: Time.current.iso8601, isPaid: true },
+           headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:created)
+      occurrence = root.child_transactions.last
+      expect(occurrence.is_paid).to be(true)
+      expect(occurrence.payment_date).to be_present
+      expect(occurrence.amount).to eq(99.9)
+    end
+
+    it 'keeps expense occurrences unpaid by default' do
+      root = recurring_root
+
+      post '/api/v1/finance/recurring/occurrence',
+           params: { templateId: root.id, amount: 97, dueDate: Time.current.iso8601 },
+           headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(root.child_transactions.last.is_paid).to be(false)
+    end
+  end
 end

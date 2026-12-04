@@ -42,7 +42,7 @@ export function SpreadsheetRowEditDialog({ row, open, onOpenChange }: Props) {
   const [dueDate, setDueDate] = useState('')
   const [amount, setAmount] = useState('')
   const [isPaid, setIsPaid] = useState(false)
-  const [currency, setCurrency] = useState('USD')
+  const [currency, setCurrency] = useState('BRL')
   const [bankAccountId, setBankAccountId] = useState('none')
   const [paymentDate, setPaymentDate] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('')

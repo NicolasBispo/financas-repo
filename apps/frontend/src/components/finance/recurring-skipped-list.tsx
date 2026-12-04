@@ -30,7 +30,7 @@ export function RecurringSkippedList({ items, isLoading, currency = 'BRL' }: Pro
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-muted-foreground">Recorrências ignoradas neste mês</p>
+      <p className="text-xs font-medium text-muted-foreground">Marcadas como “não tem neste mês”</p>
       <ul className="divide-y divide-border rounded-lg border border-dashed border-border">
         {items.map((item) => (
           <SkippedRow key={item.id} item={item} currency={currency} unskip={unskip} />

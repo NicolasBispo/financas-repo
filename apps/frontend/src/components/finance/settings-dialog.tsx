@@ -25,7 +25,7 @@ export function SettingsDialog() {
   const [open, setOpen] = useState(false)
   const settings = useFinanceSettings()
   const updateSettings = useUpdateSettings()
-  const [currency, setCurrency] = useState('USD')
+  const [currency, setCurrency] = useState('BRL')
 
   useEffect(() => {
     if (settings.data?.defaultCurrency) {

@@ -24,7 +24,9 @@ module Finance
         totalAmount: @root.amount.to_f,
         installmentAmount: installment_amount,
         totalInstallments: @root.total_installments || parts.size,
+        paidInstallments: parts.size - unpaid.size,
         remainingInstallments: unpaid.size,
+        currency: @root.currency_code,
         startDate: @root.date.iso8601,
         nextPaymentDate: (next_part&.date || @root.date).iso8601
       }

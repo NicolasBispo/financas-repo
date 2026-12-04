@@ -15,11 +15,18 @@ module API
                                      .in_period(start_at, end_at)
                                      .sum(:amount)
 
+          unpaid_expenses = ledger.expense.where(is_paid: false)
+          pending_income = ledger.income.where(is_paid: false)
+
           render json: {
             totalIncome: income.to_f,
             totalPurchases: expense.to_f,
             totalFixedCosts: 0.0,
             totalInstallments: installments.to_f,
+            paidExpenses: (expense - unpaid_expenses.sum(:amount)).to_f,
+            unpaidExpenses: unpaid_expenses.sum(:amount).to_f,
+            unpaidExpensesCount: unpaid_expenses.count,
+            receivedIncome: (income - pending_income.sum(:amount)).to_f,
             balance: (income - expense).to_f,
             budgetProgress: 0.0,
             startDate: start_at.iso8601,

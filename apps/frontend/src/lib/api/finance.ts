@@ -287,6 +287,7 @@ export async function createRecurringOccurrence(payload: {
   amount: number
   dueDate: string
   bankAccountId?: number | null
+  isPaid?: boolean
 }): Promise<Transaction> {
   const { data } = await api.post('/finance/recurring/occurrence', payload)
   return data

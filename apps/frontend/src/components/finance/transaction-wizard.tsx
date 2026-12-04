@@ -80,6 +80,7 @@ interface TransactionWizardProps {
   banks: BankAccount[]
   defaultCurrency: string
   defaultMode?: Mode
+  defaultRecurringType?: 'Income' | 'Expense'
   trigger?: ReactNode
 }
 
@@ -89,6 +90,7 @@ export function TransactionWizard({
   banks,
   defaultCurrency,
   defaultMode = 'expense',
+  defaultRecurringType = 'Expense',
   trigger,
 }: TransactionWizardProps) {
   const [open, setOpen] = useState(false)
@@ -105,7 +107,7 @@ export function TransactionWizard({
   const [creditCardId, setCreditCardId] = useState('none')
   const [bankAccountId, setBankAccountId] = useState('none')
   const [frequency, setFrequency] = useState('Monthly')
-  const [recurringType, setRecurringType] = useState<'Income' | 'Expense'>('Expense')
+  const [recurringType, setRecurringType] = useState<'Income' | 'Expense'>(defaultRecurringType)
   const [parcels, setParcels] = useState<Parcel[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -144,7 +146,7 @@ export function TransactionWizard({
     setCreditCardId('none')
     setBankAccountId('none')
     setFrequency('Monthly')
-    setRecurringType('Expense')
+    setRecurringType(defaultRecurringType)
     setParcels([])
     setError(null)
   }
@@ -247,7 +249,10 @@ export function TransactionWizard({
       open={open}
       onOpenChange={(value) => {
         setOpen(value)
-        if (value) setMode(defaultMode)
+        if (value) {
+          setMode(defaultMode)
+          setRecurringType(defaultRecurringType)
+        }
         if (!value) reset()
       }}
     >
@@ -255,13 +260,13 @@ export function TransactionWizard({
         {trigger ?? (
           <Button>
             <Plus className="size-4" />
-            Nova transação
+            Novo lançamento
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nova transação</DialogTitle>
+          <DialogTitle>Novo lançamento</DialogTitle>
           <DialogDescription>Adicione um lançamento ao seu controle financeiro.</DialogDescription>
         </DialogHeader>
 

@@ -34,7 +34,7 @@ export function BankFormDialog({ bank, open, onOpenChange }: Props) {
 
   const [name, setName] = useState('')
   const [institutionName, setInstitutionName] = useState('')
-  const [defaultCurrency, setDefaultCurrency] = useState('USD')
+  const [defaultCurrency, setDefaultCurrency] = useState('BRL')
   const [colorHex, setColorHex] = useState('#6366f1')
   const [notes, setNotes] = useState('')
 
@@ -42,7 +42,7 @@ export function BankFormDialog({ bank, open, onOpenChange }: Props) {
     if (open) {
       setName(bank?.name ?? '')
       setInstitutionName(bank?.institutionName ?? '')
-      setDefaultCurrency(bank?.defaultCurrency ?? 'USD')
+      setDefaultCurrency(bank?.defaultCurrency ?? 'BRL')
       setColorHex(bank?.colorHex ?? '#6366f1')
       setNotes(bank?.notes ?? '')
     }
