@@ -3,9 +3,12 @@
 module Helpers
   # Helper method to parse a response
   #
-  # @return [Hash]
+  # @return [Hash, Array<Hash>]
   def json
-    JSON.parse(response.body).with_indifferent_access
+    body = JSON.parse(response.body)
+    return body.with_indifferent_access unless body.is_a?(Array)
+
+    body.map { |row| row.is_a?(Hash) ? row.with_indifferent_access : row }
   end
 
   # Builds a Bearer JWT for the given user (defaults to the `user` let).

@@ -25,6 +25,7 @@
 class BankAccount < ApplicationRecord
   belongs_to :user
   has_many :financial_transactions, dependent: :nullify
+  has_many :balance_checkpoints, class_name: 'BankBalanceCheckpoint', dependent: :destroy
 
   validates :name, presence: true
 

@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { MonthSelector } from '@/components/finance/month-selector'
 import { SummaryCards } from '@/components/finance/summary-cards'
 import { MonthBills } from '@/components/finance/month-bills'
+import { AccountBalances } from '@/components/finance/account-balances'
 import { InstallmentsList } from '@/components/finance/installments-list'
 import { RecurringSkippedList } from '@/components/finance/recurring-skipped-list'
 import { TransactionWizard } from '@/components/finance/transaction-wizard'
@@ -142,6 +143,14 @@ function DashboardPage() {
         </Card>
 
         <div className="space-y-6">
+          <AccountBalances
+            year={year}
+            month={month}
+            currency={currency}
+            openIncomeTotal={bills.openIncomeTotal}
+            openExpenseTotal={bills.openExpenseTotal}
+          />
+
           <Card>
             <CardHeader className="space-y-1">
               <CardTitle>Parcelamentos ativos</CardTitle>

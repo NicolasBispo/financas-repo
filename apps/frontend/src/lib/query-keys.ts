@@ -17,6 +17,8 @@ export const queryKeys = {
     creditCardTransactions: (id: number, year: number, month: number) =>
       ['finance', 'credit-card-transactions', id, year, month] as const,
     banks: ['finance', 'banks'] as const,
+    bankBalances: (params: { date: string; start: string }) =>
+      ['finance', 'bank-balances', params] as const,
     spreadsheet: (params: Record<string, unknown>) =>
       ['finance', 'spreadsheet', params] as const,
     paymentMethods: ['finance', 'payment-methods'] as const,

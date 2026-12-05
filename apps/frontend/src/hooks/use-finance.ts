@@ -161,6 +161,35 @@ export function useBanks() {
   return useQuery({ queryKey: queryKeys.finance.banks, queryFn: finance.getBanks })
 }
 
+export function useBankBalances(params: { date: string; start: string }) {
+  return useQuery({
+    queryKey: queryKeys.finance.bankBalances(params),
+    queryFn: () => finance.getBankBalances(params),
+  })
+}
+
+export function useCreateBalanceCheckpoint() {
+  const invalidate = useInvalidateFinance()
+  return useMutation({
+    mutationFn: ({ bankId, date, balance }: { bankId: number; date: string; balance: number }) =>
+      finance.createBalanceCheckpoint(bankId, { date, balance }),
+    onSuccess: () => invalidate(),
+    onError: toastError,
+  })
+}
+
+export function useDeleteBalanceCheckpoint() {
+  const invalidate = useInvalidateFinance()
+  return useMutation({
+    mutationFn: ({ bankId, id }: { bankId: number; id: number }) => finance.deleteBalanceCheckpoint(bankId, id),
+    onSuccess: () => {
+      toast.success('Conferência removida.')
+      invalidate()
+    },
+    onError: toastError,
+  })
+}
+
 export function useCreateBank() {
   const invalidate = useInvalidateFinance()
   return useMutation({

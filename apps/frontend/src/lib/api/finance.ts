@@ -1,6 +1,7 @@
 import { api } from './client'
 import type {
   BankAccount,
+  BankBalance,
   Category,
   CreditCard,
   CreditCardInvoiceSummary,
@@ -142,6 +143,25 @@ export async function updateBank(id: number, payload: BankPayload): Promise<Bank
 
 export async function deleteBank(id: number): Promise<void> {
   await api.delete(`/finance/banks/${id}`)
+}
+
+// ── Bank balances (conferência de saldo) ──────────────────────────────────
+
+export async function getBankBalances(params: { date: string; start: string }): Promise<BankBalance[]> {
+  const { data } = await api.get('/finance/banks/balances', { params })
+  return data
+}
+
+export async function createBalanceCheckpoint(
+  bankId: number,
+  payload: { date: string; balance: number },
+): Promise<BankBalance> {
+  const { data } = await api.post(`/finance/banks/${bankId}/checkpoints`, payload)
+  return data
+}
+
+export async function deleteBalanceCheckpoint(bankId: number, id: number): Promise<void> {
+  await api.delete(`/finance/banks/${bankId}/checkpoints/${id}`)
 }
 
 // ── Transactions ─────────────────────────────────────────────────────────--

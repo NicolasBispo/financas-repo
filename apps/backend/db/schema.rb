@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120013) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120013) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_bank_accounts_on_user_id"
+  end
+
+  create_table "bank_balance_checkpoints", force: :cascade do |t|
+    t.decimal "balance", precision: 14, scale: 2, null: false
+    t.bigint "bank_account_id", null: false
+    t.date "checked_on", null: false
+    t.datetime "created_at", null: false
+    t.decimal "expected_balance", precision: 14, scale: 2
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["bank_account_id", "checked_on"], name: "idx_on_bank_account_id_checked_on_c0fbb8babe", unique: true
+    t.index ["user_id"], name: "index_bank_balance_checkpoints_on_user_id"
   end
 
   create_table "credit_cards", force: :cascade do |t|
@@ -354,6 +366,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120013) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "addresses", "streets", validate: false
   add_foreign_key "bank_accounts", "users"
+  add_foreign_key "bank_balance_checkpoints", "bank_accounts"
+  add_foreign_key "bank_balance_checkpoints", "users"
   add_foreign_key "credit_cards", "users"
   add_foreign_key "finance_settings", "users"
   add_foreign_key "financial_transactions", "bank_accounts"

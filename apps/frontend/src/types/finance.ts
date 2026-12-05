@@ -92,6 +92,29 @@ export interface BankAccount {
   createdAtUtc: string
 }
 
+export interface BalanceCheckpoint {
+  id: number
+  date: string
+  balance: number
+  // What the app expected that day before the real balance was typed in.
+  expectedBalance: number | null
+  difference: number | null
+}
+
+export interface BankBalance {
+  bankAccountId: number
+  name: string
+  colorHex: string | null
+  date: string
+  // null until the account gets its first checkpoint.
+  balance: number | null
+  openingBalance: number | null
+  periodIncome: number
+  periodExpense: number
+  lastCheckpoint: BalanceCheckpoint | null
+  checkpoints: BalanceCheckpoint[]
+}
+
 export interface FinanceSettings {
   defaultCurrency: string
   source: 'user' | 'region'

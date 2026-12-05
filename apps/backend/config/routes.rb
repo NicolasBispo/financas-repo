@@ -36,7 +36,10 @@ Rails.application.routes.draw do
         get :summary, to: 'summary#show'
 
         resources :categories, only: %i[index create update]
-        resources :banks, only: %i[index create update destroy]
+        get 'banks/balances', to: 'bank_balances#index'
+        resources :banks, only: %i[index create update destroy] do
+          resources :checkpoints, only: %i[create destroy], controller: 'bank_balances'
+        end
 
         resources :credit_cards, path: 'credit-cards', only: %i[index create update destroy] do
           member do
