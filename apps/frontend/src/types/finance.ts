@@ -42,6 +42,9 @@ export interface Transaction extends PaymentSettings {
   creditCardId: number | null
   creditCardName: string | null
   creditCardColorHex: string | null
+  // Money moved between own accounts: not income nor expense.
+  isTransfer?: boolean
+  transferPairId?: number | null
 }
 
 export interface TransactionDetail {
@@ -111,6 +114,8 @@ export interface BankBalance {
   openingBalance: number | null
   periodIncome: number
   periodExpense: number
+  // Net transfers between own accounts (in − out).
+  periodTransfers: number
   lastCheckpoint: BalanceCheckpoint | null
   checkpoints: BalanceCheckpoint[]
 }

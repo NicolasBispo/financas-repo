@@ -78,7 +78,8 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
   const bills = useMemo(() => {
     const pending = recurring.data ?? []
     const multiIds = new Set(pending.filter((item) => item.multiplePerMonth).map((item) => item.templateId))
-    const ledger = transactions.data ?? []
+    // Transfers between own accounts are neither bills nor income.
+    const ledger = (transactions.data ?? []).filter((tx) => !tx.isTransfer)
 
     const groups: MonthBill[] = pending
       .filter((item) => item.multiplePerMonth)

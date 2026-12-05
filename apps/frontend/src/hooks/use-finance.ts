@@ -178,6 +178,18 @@ export function useCreateBalanceCheckpoint() {
   })
 }
 
+export function useCreateTransfer() {
+  const invalidate = useInvalidateFinance()
+  return useMutation({
+    mutationFn: finance.createTransfer,
+    onSuccess: () => {
+      toast.success('Transferência registrada.')
+      invalidate()
+    },
+    onError: toastError,
+  })
+}
+
 export function useDeleteBalanceCheckpoint() {
   const invalidate = useInvalidateFinance()
   return useMutation({

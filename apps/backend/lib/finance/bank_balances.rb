@@ -9,7 +9,7 @@ module Finance
   # A checkpoint on day D is the balance at the end of D, so entries paid on D
   # are already inside it.
   class BankBalances
-    Movement = Struct.new(:bank_account_id, :on, :signed_amount)
+    Movement = Struct.new(:bank_account_id, :on, :signed_amount, :transfer)
 
     def initialize(user)
       @user = user
@@ -36,12 +36,14 @@ module Finance
       anchor.balance - net(account, date + 1, day)
     end
 
-    # Income and expense paid through the account in [from, to].
+    # Income, expense and net transfers of the account in [from, to].
     def flow(account, from, to)
       moves = @movements.fetch(account.id, []).select { |m| m.on.between?(from, to) }
+      regular, transfers = moves.partition { |m| !m.transfer }
       {
-        income: moves.select { |m| m.signed_amount.positive? }.sum(&:signed_amount),
-        expense: -moves.select { |m| m.signed_amount.negative? }.sum(&:signed_amount)
+        income: regular.select { |m| m.signed_amount.positive? }.sum(BigDecimal('0'), &:signed_amount),
+        expense: -regular.select { |m| m.signed_amount.negative? }.sum(BigDecimal('0'), &:signed_amount),
+        transfers: transfers.sum(BigDecimal('0'), &:signed_amount)
       }
     end
 
@@ -56,10 +58,10 @@ module Finance
       @user.financial_transactions.ledger
            .where(is_paid: true)
            .where.not(bank_account_id: nil)
-           .pluck(:bank_account_id, :transaction_type, :amount, :payment_date, :date)
-           .map do |bank_id, type, amount, paid_at, date|
+           .pluck(:bank_account_id, :transaction_type, :amount, :payment_date, :date, :transfer)
+           .map do |bank_id, type, amount, paid_at, date, transfer|
              signed = type == 'income' ? amount : -amount
-             Movement.new(bank_id, (paid_at || date).to_date, signed)
+             Movement.new(bank_id, (paid_at || date).to_date, signed, transfer)
            end
     end
   end

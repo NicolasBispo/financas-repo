@@ -56,3 +56,39 @@ describe 'Finance bank balances' do
     expect(response).to have_http_status(:not_found)
   end
 end
+
+describe 'Finance transfers' do
+  let(:user) { create(:user) }
+  let(:category) { create(:transaction_category, user:) }
+  let(:inter) { create(:bank_account, user:, name: 'Inter') }
+  let(:nubank) { create(:bank_account, user:, name: 'Nubank') }
+
+  before do
+    [[inter, 1000], [nubank, 0]].each do |bank, balance|
+      bank.balance_checkpoints.create!(user:, checked_on: Date.new(2026, 11, 30), balance:)
+    end
+  end
+
+  it 'moves money between accounts without counting as income or expense' do
+    post '/api/v1/finance/transfers',
+         params: { fromBankAccountId: inter.id, toBankAccountId: nubank.id, amount: 300, date: '2026-12-02' },
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(json.map { |t| t[:isTransfer] }).to eq([true, true])
+
+    get '/api/v1/finance/banks/balances', params: { date: '2026-12-05' }, headers: auth_headers
+    by_name = json.index_by { |row| row[:name] }
+    expect(by_name['Inter']).to include(balance: 700.0, periodTransfers: -300.0, periodExpense: 0.0)
+    expect(by_name['Nubank']).to include(balance: 300.0, periodTransfers: 300.0, periodIncome: 0.0)
+
+    get '/api/v1/finance/summary', params: { start: '2026-12-01', end: '2026-12-31T23:59:59Z' }, headers: auth_headers
+    expect(json).to include(totalIncome: 0.0, totalPurchases: 0.0)
+  end
+
+  it 'removes both sides together' do
+    out, = Finance::Transfer.call(user:, from: inter, to: nubank, amount: 50, date: Date.new(2026, 12, 2))
+    delete "/api/v1/finance/transfers/#{out.id}", headers: auth_headers
+    expect(response).to have_http_status(:no_content)
+    expect(user.financial_transactions.where(transfer: true)).to be_empty
+  end
+end

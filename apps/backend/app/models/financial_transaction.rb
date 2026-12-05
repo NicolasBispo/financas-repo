@@ -52,6 +52,8 @@ class FinancialTransaction < ApplicationRecord
   belongs_to :bank_account, optional: true
   belongs_to :parent_transaction, class_name: 'FinancialTransaction', optional: true,
                                    inverse_of: :child_transactions
+  # Other side of a transfer between the user's own accounts.
+  belongs_to :transfer_pair, class_name: 'FinancialTransaction', optional: true
   has_many :child_transactions, class_name: 'FinancialTransaction',
                                 foreign_key: :parent_transaction_id,
                                 inverse_of: :parent_transaction,
@@ -66,6 +68,8 @@ class FinancialTransaction < ApplicationRecord
   # Kinds that represent a real, dated ledger entry (excludes roots/templates).
   LEDGER_KINDS = %w[standalone installment_part recurring_occurrence].freeze
 
+  after_destroy :destroy_transfer_pair
+
   validates :description, presence: true
   validates :amount, presence: true
   validates :date, presence: true
@@ -79,6 +83,8 @@ class FinancialTransaction < ApplicationRecord
                          { parent_transaction: :bank_account }].freeze
 
   scope :ledger, -> { where(kind: LEDGER_KINDS) }
+  # Income/expense for the month totals: transfers between own accounts don't count.
+  scope :not_transfer, -> { where(transfer: false) }
   scope :in_period, ->(start_at, end_at) { where(date: start_at..end_at) }
   scope :ordered, -> { order(:date) }
 
@@ -156,5 +162,12 @@ class FinancialTransaction < ApplicationRecord
         'Despesa'
       end
     end
+  end
+
+  private
+
+  def destroy_transfer_pair
+    pair = transfer_pair_id && FinancialTransaction.find_by(id: transfer_pair_id)
+    pair&.destroy!
   end
 end

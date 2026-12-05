@@ -6,7 +6,7 @@ module API
       class SummaryController < BaseController
         def show
           start_at, end_at = period_bounds
-          ledger = current_user.financial_transactions.ledger.in_period(start_at, end_at)
+          ledger = current_user.financial_transactions.ledger.not_transfer.in_period(start_at, end_at)
 
           income = ledger.income.sum(:amount)
           expense = ledger.expense.sum(:amount)

@@ -37,6 +37,7 @@ Rails.application.routes.draw do
 
         resources :categories, only: %i[index create update]
         get 'banks/balances', to: 'bank_balances#index'
+        resources :transfers, only: %i[create destroy]
         resources :banks, only: %i[index create update destroy] do
           resources :checkpoints, only: %i[create destroy], controller: 'bank_balances'
         end

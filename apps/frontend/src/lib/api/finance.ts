@@ -164,6 +164,19 @@ export async function deleteBalanceCheckpoint(bankId: number, id: number): Promi
   await api.delete(`/finance/banks/${bankId}/checkpoints/${id}`)
 }
 
+export interface TransferPayload {
+  fromBankAccountId: number | null
+  toBankAccountId: number | null
+  amount: number
+  date: string
+  description?: string
+}
+
+export async function createTransfer(payload: TransferPayload): Promise<Transaction[]> {
+  const { data } = await api.post('/finance/transfers', payload)
+  return data
+}
+
 // ── Transactions ─────────────────────────────────────────────────────────--
 
 export interface TransactionFilters extends PeriodRange {

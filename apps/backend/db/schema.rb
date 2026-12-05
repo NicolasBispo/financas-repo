@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -142,12 +142,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_010000) do
     t.integer "total_installments"
     t.bigint "transaction_category_id", null: false
     t.integer "transaction_type", default: 1, null: false
+    t.boolean "transfer", default: false, null: false
+    t.bigint "transfer_pair_id"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["bank_account_id"], name: "index_financial_transactions_on_bank_account_id"
     t.index ["credit_card_id"], name: "index_financial_transactions_on_credit_card_id"
     t.index ["parent_transaction_id"], name: "index_financial_transactions_on_parent_transaction_id"
     t.index ["transaction_category_id"], name: "index_financial_transactions_on_transaction_category_id"
+    t.index ["transfer_pair_id"], name: "index_financial_transactions_on_transfer_pair_id"
     t.index ["user_id", "date"], name: "index_financial_transactions_on_user_id_and_date"
     t.index ["user_id", "kind"], name: "index_financial_transactions_on_user_id_and_kind"
     t.index ["user_id"], name: "index_financial_transactions_on_user_id"

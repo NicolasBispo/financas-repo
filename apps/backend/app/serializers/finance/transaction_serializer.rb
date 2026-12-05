@@ -36,7 +36,9 @@ module Finance
         bankAccountId: t.bank_account_id,
         paymentMethod: t.payment_method,
         paymentDate: t.payment_date&.iso8601,
-        notes: t.notes
+        notes: t.notes,
+        isTransfer: t.transfer,
+        transferPairId: t.transfer_pair_id
       }.merge(PaymentSettingsSerializer.call(t.parent_transaction || t))
     end
   end

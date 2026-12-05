@@ -55,6 +55,7 @@ module API
             openingBalance: balances.balance_at(account, start - 1)&.to_f,
             periodIncome: flow[:income].to_f,
             periodExpense: flow[:expense].to_f,
+            periodTransfers: flow[:transfers].to_f,
             lastCheckpoint: last && checkpoint_json(last),
             checkpoints: checkpoints.last(6).reverse.map { |c| checkpoint_json(c) }
           }
