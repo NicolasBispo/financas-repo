@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { PeriodRange } from '@/lib/api/finance'
 import { useRecurringPending, useTransactions } from '@/hooks/use-finance'
-import type { RecurringPendingItem, Transaction, TransactionType } from '@/types/finance'
+import type { PaymentSettings, RecurringPendingItem, Transaction, TransactionType } from '@/types/finance'
 
 // One row of the "Contas do mês" checklist: either a recurring template that
 // hasn't been launched this month yet, or a real ledger transaction.
@@ -60,6 +60,13 @@ function isoToDateInput(iso: string): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
 
+// Débito automático with its own day: the charge is due on that day.
+function withDebitDay(dateInput: string, settings: PaymentSettings): string {
+  if (!settings.autoDebit || !settings.autoDebitDay) return dateInput
+  const [year, month] = dateInput.split('-').map(Number)
+  return dueDateFor(year, month, settings.autoDebitDay)
+}
+
 export function todayInput(): string {
   return isoToDateInput(new Date().toISOString())
 }
@@ -103,7 +110,7 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
       category: item.category,
       type: item.type,
       amount: item.suggestedAmount,
-      dueDate: dueDateFor(year, month, item.suggestedDueDay),
+      dueDate: withDebitDay(dueDateFor(year, month, item.suggestedDueDay), item),
       isPaid: false,
       pending: item,
     }))
@@ -116,7 +123,7 @@ export function useMonthBills(range: PeriodRange, year: number, month: number) {
       category: tx.category,
       type: tx.type,
       amount: tx.amount,
-      dueDate: isoToDateInput(tx.date),
+      dueDate: withDebitDay(isoToDateInput(tx.date), tx),
       isPaid: tx.isPaid,
       transaction: tx,
     }))

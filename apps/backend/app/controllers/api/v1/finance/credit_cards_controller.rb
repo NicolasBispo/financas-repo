@@ -53,7 +53,7 @@ module API
           start_at, end_at = month_bounds(params[:year], params[:month])
 
           rows = invoice_scope(card, start_at, end_at)
-                 .includes(:transaction_category, :credit_card)
+                 .includes(*FinancialTransaction::SERIALIZER_INCLUDES)
                  .order(:date)
           render json: rows.map { |t| ::Finance::TransactionSerializer.call(t) }
         end

@@ -46,4 +46,36 @@ describe 'Finance transactions' do
       expect(json[:categoryId]).to eq(category.id)
     end
   end
+  describe 'PUT /api/v1/finance/transactions/:id/payment-settings' do
+    let(:bank) { create(:bank_account, user:) }
+    let(:root) do
+      create(:financial_transaction, user:, transaction_category: category, kind: :installment_root,
+                                     date: 1.year.ago, total_installments: 12)
+    end
+    let(:part) do
+      create(:financial_transaction, user:, transaction_category: category, kind: :installment_part,
+                                     parent_transaction: root, date: Time.current.beginning_of_month + 20.days)
+    end
+
+    it 'stores link and débito automático on the plan when edited from an installment' do
+      put "/api/v1/finance/transactions/#{part.id}/payment-settings",
+          params: { paymentUrl: 'servicos.prefeitura.sp.gov.br', autoDebit: true, autoDebitDay: 28, bankAccountId: bank.id },
+          headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      root.reload
+      expect(root.payment_url).to eq('https://servicos.prefeitura.sp.gov.br')
+      expect(root.auto_debit).to be(true)
+      expect(root.auto_debit_day).to eq(28)
+      expect(response.parsed_body['settingsSourceId']).to eq(root.id)
+    end
+
+    it 'requires the linked account when turning débito automático on' do
+      put "/api/v1/finance/transactions/#{part.id}/payment-settings",
+          params: { autoDebit: true }, headers: auth_headers, as: :json
+
+      expect(response).not_to have_http_status(:ok)
+      expect(root.reload.auto_debit).to be(false)
+    end
+  end
 end

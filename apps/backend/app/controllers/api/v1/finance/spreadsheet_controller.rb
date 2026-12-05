@@ -41,7 +41,7 @@ module API
             attrs[:payment_date] = params[:paymentDate].present? ? parse_time(params[:paymentDate]) : nil
           end
           transaction.update!(attrs)
-          render json: ::Finance::TransactionSerializer.call(transaction)
+          render json: ::Finance::TransactionSerializer.call(with_associations(transaction))
         end
 
         # DELETE /api/v1/finance/spreadsheet/:id

@@ -29,7 +29,7 @@ module Finance
         currency: @root.currency_code,
         startDate: @root.date.iso8601,
         nextPaymentDate: (next_part&.date || @root.date).iso8601
-      }
+      }.merge(PaymentSettingsSerializer.call(@root))
     end
   end
 end

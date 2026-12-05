@@ -7,6 +7,7 @@ import type {
   FinanceSettings,
   FinanceSummary,
   InstallmentPlan,
+  PaymentSettings,
   RecurringPendingItem,
   RecurringPlan,
   RecurringSkippedItem,
@@ -353,5 +354,24 @@ export async function bulkDelete(ids: number[]): Promise<void> {
 
 export async function getPaymentMethods(): Promise<string[]> {
   const { data } = await api.get('/finance/spreadsheet/payment-methods')
+  return data
+}
+
+// ── Payment link / débito automático ───────────────────────────────────────
+
+export interface PaymentSettingsPayload {
+  paymentUrl?: string | null
+  autoDebit?: boolean
+  autoDebitDay?: number | null
+  bankAccountId?: number | null
+}
+
+// `id` may be any charge of the plan (or the template itself): the API stores
+// the settings on the plan's source.
+export async function updatePaymentSettings(
+  id: number,
+  payload: PaymentSettingsPayload,
+): Promise<PaymentSettings> {
+  const { data } = await api.put(`/finance/transactions/${id}/payment-settings`, payload)
   return data
 }

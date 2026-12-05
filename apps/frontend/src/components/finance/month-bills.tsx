@@ -31,7 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { BankAccount, Transaction } from '@/types/finance'
+import type { BankAccount, PaymentSettings, Transaction } from '@/types/finance'
+import { AutoDebitBadge, PaymentLinkButton, PaymentSettingsDialog } from '@/components/finance/payment-settings-dialog'
 
 interface MonthBillsProps {
   open: MonthBill[]
@@ -70,7 +71,49 @@ function BillMeta({ bill }: { bill: MonthBill }) {
       parts.push(`parcela ${tx.installmentNumber} de ${tx.totalInstallments}`)
     }
   }
-  return <p className="truncate text-xs text-muted-foreground">{parts.join(' · ')}</p>
+  return (
+    <>
+      <p className="truncate text-xs text-muted-foreground">{parts.join(' · ')}</p>
+      <AutoDebitBadge settings={settingsOf(bill)} />
+    </>
+  )
+}
+
+// Where a bill's payment link / débito automático settings come from, and the
+// id the settings endpoint accepts for it.
+function settingsOf(bill: MonthBill): PaymentSettings {
+  return bill.source === 'transaction' ? bill.transaction : bill.pending
+}
+
+function settingsTargetId(bill: MonthBill): number {
+  return bill.source === 'transaction' ? bill.transaction.id : bill.pending.templateId
+}
+
+function PaymentSettingsMenuItem({ onSelect }: { onSelect: () => void }) {
+  return <DropdownMenuItem onClick={onSelect}>Link e débito automático…</DropdownMenuItem>
+}
+
+function BillPaymentSettings({
+  bill,
+  banks,
+  open,
+  onOpenChange,
+}: {
+  bill: MonthBill
+  banks: BankAccount[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  return (
+    <PaymentSettingsDialog
+      targetId={settingsTargetId(bill)}
+      description={bill.description}
+      settings={settingsOf(bill)}
+      banks={banks}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  )
 }
 
 function DueBadge({ bill }: { bill: MonthBill }) {
@@ -168,6 +211,7 @@ function GroupRow({
   const item = bill.pending
   const isIncome = bill.type === 'Income'
   const [adding, setAdding] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [amount, setAmount] = useState(String(item.suggestedAmount))
   const [date, setDate] = useState(() => defaultChargeDate(year, month, item.suggestedDueDay))
   const [bankAccountId, setBankAccountId] = useState('none')
@@ -211,6 +255,7 @@ function GroupRow({
             <p className="text-[11px] text-amber-600">{formatCurrency(bill.unpaidAmount, currency)} em aberto</p>
           ) : null}
         </div>
+        <PaymentLinkButton url={item.paymentUrl} />
         <Button size="sm" variant="outline" disabled={busy} onClick={openForm} className="shrink-0">
           <Plus className="size-4" />
           Cobrança
@@ -222,6 +267,7 @@ function GroupRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <PaymentSettingsMenuItem onSelect={() => setSettingsOpen(true)} />
             {bill.charges.length === 0 ? (
               <DropdownMenuItem onClick={() => skipPeriod.mutate({ templateId: item.templateId, year, month })}>
                 Não tem neste mês
@@ -253,6 +299,7 @@ function GroupRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <BillPaymentSettings bill={bill} banks={banks} open={settingsOpen} onOpenChange={setSettingsOpen} />
 
       {bill.charges.length > 0 ? (
         <ul className="mt-2 ml-15 divide-y divide-border/60 border-l border-border pl-3">
@@ -330,6 +377,7 @@ function OpenRow({
   const setPaid = useBulkSetPaid()
 
   const [editing, setEditing] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [amount, setAmount] = useState(String(bill.amount))
   const [dueDate, setDueDate] = useState(bill.dueDate)
   const [bankAccountId, setBankAccountId] = useState('none')
@@ -384,6 +432,7 @@ function OpenRow({
           {isIncome ? '+' : ''}
           {formatCurrency(bill.amount, txCurrency)}
         </span>
+        <PaymentLinkButton url={settingsOf(bill).paymentUrl} />
         <Button size="sm" disabled={isBusy} onClick={markPaid} className="shrink-0">
           {isBusy && !editing ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
           {paidLabel(bill)}
@@ -396,6 +445,7 @@ function OpenRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <PaymentSettingsMenuItem onSelect={() => setSettingsOpen(true)} />
               <DropdownMenuItem onClick={() => setEditing((value) => !value)}>
                 Ajustar valor / data…
               </DropdownMenuItem>
@@ -433,9 +483,19 @@ function OpenRow({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <span className="size-8 shrink-0" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" disabled={isBusy} aria-label="Mais opções">
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <PaymentSettingsMenuItem onSelect={() => setSettingsOpen(true)} />
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
+      <BillPaymentSettings bill={bill} banks={banks} open={settingsOpen} onOpenChange={setSettingsOpen} />
 
       {editing && bill.source === 'recurring' ? (
         <div className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[1fr_1fr_1fr]">

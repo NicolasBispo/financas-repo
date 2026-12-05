@@ -148,7 +148,7 @@ function DashboardPage() {
               <CardDescription>Compras parceladas que ainda têm parcelas a pagar.</CardDescription>
             </CardHeader>
             <CardContent>
-              <InstallmentsList plans={installments.data} isLoading={installments.isLoading} />
+              <InstallmentsList plans={installments.data} isLoading={installments.isLoading} banks={banks.data ?? []} />
             </CardContent>
           </Card>
 

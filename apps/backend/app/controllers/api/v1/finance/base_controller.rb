@@ -98,7 +98,7 @@ module API
 
         def with_associations(transaction)
           current_user.financial_transactions
-                      .includes(:transaction_category, :credit_card)
+                      .includes(*FinancialTransaction::SERIALIZER_INCLUDES)
                       .find(transaction.id)
         end
       end

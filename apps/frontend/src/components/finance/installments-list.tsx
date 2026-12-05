@@ -1,13 +1,24 @@
+import { useState } from 'react'
+import { Settings2 } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import {
+  AutoDebitBadge,
+  PaymentLinkButton,
+  PaymentSettingsDialog,
+} from '@/components/finance/payment-settings-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { InstallmentPlan } from '@/types/finance'
+import type { BankAccount, InstallmentPlan } from '@/types/finance'
 
 interface InstallmentsListProps {
   plans?: InstallmentPlan[]
   isLoading: boolean
+  banks?: BankAccount[]
 }
 
-export function InstallmentsList({ plans, isLoading }: InstallmentsListProps) {
+export function InstallmentsList({ plans, isLoading, banks = [] }: InstallmentsListProps) {
+  const [settingsFor, setSettingsFor] = useState<InstallmentPlan | null>(null)
+
   if (isLoading) {
     return (
       <div className="space-y-2">
@@ -27,6 +38,7 @@ export function InstallmentsList({ plans, isLoading }: InstallmentsListProps) {
   }
 
   return (
+    <>
     <ul className="divide-y divide-border rounded-lg border border-border">
       {plans.map((plan) => {
         const paid = plan.paidInstallments ?? plan.totalInstallments - plan.remainingInstallments
@@ -41,6 +53,19 @@ export function InstallmentsList({ plans, isLoading }: InstallmentsListProps) {
                   {remaining === 1 ? 'Falta 1 parcela' : `Faltam ${remaining} parcelas`} · próx.{' '}
                   {formatDate(plan.nextPaymentDate)}
                 </p>
+                <AutoDebitBadge settings={plan} />
+              </div>
+              <div className="flex shrink-0 items-start gap-0.5">
+                <PaymentLinkButton url={plan.paymentUrl} />
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="Link e débito automático"
+                  title="Link e débito automático"
+                  onClick={() => setSettingsFor(plan)}
+                >
+                  <Settings2 className="size-4" />
+                </Button>
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-semibold tabular-nums">
@@ -64,5 +89,16 @@ export function InstallmentsList({ plans, isLoading }: InstallmentsListProps) {
         )
       })}
     </ul>
+      {settingsFor ? (
+        <PaymentSettingsDialog
+          targetId={settingsFor.id}
+          description={settingsFor.description}
+          settings={settingsFor}
+          banks={banks}
+          open
+          onOpenChange={(open) => !open && setSettingsFor(null)}
+        />
+      ) : null}
+    </>
   )
 }

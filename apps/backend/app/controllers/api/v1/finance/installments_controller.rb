@@ -8,7 +8,7 @@ module API
         def index
           roots = current_user.financial_transactions
                               .where(kind: :installment_root)
-                              .includes(:child_transactions)
+                              .includes(:child_transactions, :bank_account)
                               .order(date: :desc)
           active = roots.select { |root| root.child_transactions.any? { |part| !part.is_paid } }
           render json: active.map { |root| ::Finance::InstallmentPlanSerializer.call(root) }

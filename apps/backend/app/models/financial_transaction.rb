@@ -70,6 +70,13 @@ class FinancialTransaction < ApplicationRecord
   validates :amount, presence: true
   validates :date, presence: true
   validates :currency_code, presence: true
+  validates :auto_debit_day, inclusion: { in: 1..31 }, allow_nil: true
+  validates :payment_url, length: { maximum: 2000 }, allow_nil: true
+
+  # Associations the serializers need (category, card, and the source of the
+  # payment settings) — use it wherever a list of transactions is rendered.
+  SERIALIZER_INCLUDES = [:transaction_category, :credit_card, :bank_account,
+                         { parent_transaction: :bank_account }].freeze
 
   scope :ledger, -> { where(kind: LEDGER_KINDS) }
   scope :in_period, ->(start_at, end_at) { where(date: start_at..end_at) }

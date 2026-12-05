@@ -34,7 +34,7 @@ module Finance
         isActive: active,
         isPaused: @root.recurrence_paused,
         multiplePerMonth: @root.recurrence_multiple
-      }
+      }.merge(PaymentSettingsSerializer.call(@root))
     end
   end
 end

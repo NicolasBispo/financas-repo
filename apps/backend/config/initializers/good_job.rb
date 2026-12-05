@@ -5,7 +5,14 @@ Rails.application.configure do
   config.good_job.enqueue_after_transaction_commit = true
   # Prioritize the queue high over the rest
   config.good_job.queues = 'high,*'
-  # config.good_job.enable_cron = true
-  # config.good_job.cron_graceful_restart_period = 5.minutes
-  # config.good_job.cron = { example: { cron: '0 * * * *', class: 'ExampleJob'  } }
+  # Jobs run inside the web process (no separate worker container).
+  config.good_job.execution_mode = :async if Rails.env.production?
+  config.good_job.enable_cron = Rails.env.production?
+  config.good_job.cron = {
+    finance_auto_debit: {
+      cron: '5 * * * *',
+      class: 'Finance::AutoDebitJob',
+      description: 'Dá baixa nas contas em débito automático quando chega o dia'
+    }
+  }
 end

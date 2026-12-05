@@ -8,7 +8,7 @@ module API
         def index
           roots = current_user.financial_transactions
                               .where(kind: :recurring_root)
-                              .includes(:transaction_category, :child_transactions)
+                              .includes(:transaction_category, :child_transactions, :bank_account)
                               .order(date: :desc)
           render json: roots.map { |root| ::Finance::RecurringPlanSerializer.call(root) }
         end
@@ -89,7 +89,7 @@ module API
               type: template.transaction_type.camelize,
               frequency: template.recurrence_frequency.camelize,
               multiplePerMonth: template.recurrence_multiple
-            }
+            }.merge(::Finance::PaymentSettingsSerializer.call(template))
           end
           render json: items
         end
@@ -157,7 +157,7 @@ module API
 
         def with_recurring_associations(root)
           current_user.financial_transactions
-                      .includes(:transaction_category, :child_transactions)
+                      .includes(:transaction_category, :child_transactions, :bank_account)
                       .find(root.id)
         end
 
@@ -195,7 +195,7 @@ module API
                       .where(kind: :recurring_root, recurrence_paused: false)
                       .where('date <= ?', end_at)
                       .where('recurrence_end_date IS NULL OR recurrence_end_date >= ?', _start_at)
-                      .includes(:transaction_category)
+                      .includes(:transaction_category, :bank_account)
                       .to_a
         end
 

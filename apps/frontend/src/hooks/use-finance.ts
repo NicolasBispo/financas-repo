@@ -369,3 +369,18 @@ export function useBulkDelete() {
     onError: toastError,
   })
 }
+
+// ── Payment link / débito automático ───────────────────────────────────────
+
+export function useUpdatePaymentSettings() {
+  const invalidate = useInvalidateFinance()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: finance.PaymentSettingsPayload }) =>
+      finance.updatePaymentSettings(id, payload),
+    onSuccess: () => {
+      toast.success('Configuração de pagamento salva.')
+      invalidate()
+    },
+    onError: toastError,
+  })
+}

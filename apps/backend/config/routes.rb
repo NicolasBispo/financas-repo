@@ -45,7 +45,9 @@ Rails.application.routes.draw do
           end
         end
 
-        resources :transactions, only: %i[index show create]
+        resources :transactions, only: %i[index show create] do
+          member { put 'payment-settings', action: :payment_settings }
+        end
         post 'transaction', to: 'transactions#create'
 
         resources :installments, only: %i[index create]

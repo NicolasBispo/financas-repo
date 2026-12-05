@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import {
   useCategories,
   useCreditCards,
@@ -18,6 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { RecurringFormDialog } from '@/components/finance/recurring-form-dialog'
 import { TransactionWizard } from '@/components/finance/transaction-wizard'
+import {
+  AutoDebitBadge,
+  PaymentLinkButton,
+  PaymentSettingsDialog,
+} from '@/components/finance/payment-settings-dialog'
 
 export const Route = createFileRoute('/_authed/recurring/')({
   component: RecurringPage,
@@ -41,6 +46,7 @@ function RecurringPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<RecurringPlan | null>(null)
+  const [settingsFor, setSettingsFor] = useState<RecurringPlan | null>(null)
 
   const currency = settings.data?.defaultCurrency ?? 'BRL'
 
@@ -125,6 +131,7 @@ function RecurringPage() {
                         ? ` · Último ${formatDate(plan.lastOccurrenceDate)}`
                         : ''}
                     </p>
+                    <AutoDebitBadge settings={plan} />
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -146,6 +153,16 @@ function RecurringPage() {
                         Reativar
                       </Button>
                     ) : null}
+                    <PaymentLinkButton url={plan.paymentUrl} />
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Link e débito automático"
+                      title="Link e débito automático"
+                      onClick={() => setSettingsFor(plan)}
+                    >
+                      <Settings2 className="size-3.5" />
+                    </Button>
                     <Button size="icon-sm" variant="ghost" onClick={() => openEdit(plan)}>
                       <Pencil className="size-3.5" />
                     </Button>
@@ -168,6 +185,17 @@ function RecurringPage() {
           Nenhuma recorrência cadastrada.
         </div>
       )}
+
+      {settingsFor ? (
+        <PaymentSettingsDialog
+          targetId={settingsFor.id}
+          description={settingsFor.description}
+          settings={settingsFor}
+          banks={banks.data ?? []}
+          open
+          onOpenChange={(open) => !open && setSettingsFor(null)}
+        />
+      ) : null}
 
       <RecurringFormDialog
         plan={editing}

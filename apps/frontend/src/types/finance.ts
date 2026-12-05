@@ -11,7 +11,18 @@ export type RecurrenceFrequency = 'Daily' | 'Weekly' | 'Monthly' | 'Yearly'
 
 export type SpreadsheetDebitType = 'Recorrente' | 'Parcela' | 'Cartão' | 'Receita' | 'Despesa'
 
-export interface Transaction {
+// Payment link + débito automático, stored on the bill's source (standalone
+// transaction, installment plan or recurring template).
+export interface PaymentSettings {
+  settingsSourceId: number
+  paymentUrl: string | null
+  autoDebit: boolean
+  autoDebitDay: number | null
+  autoDebitBankAccountId: number | null
+  autoDebitBankName: string | null
+}
+
+export interface Transaction extends PaymentSettings {
   id: number
   description: string
   amount: number
@@ -86,7 +97,7 @@ export interface FinanceSettings {
   source: 'user' | 'region'
 }
 
-export interface InstallmentPlan {
+export interface InstallmentPlan extends PaymentSettings {
   id: number
   description: string
   totalAmount: number
@@ -99,7 +110,7 @@ export interface InstallmentPlan {
   nextPaymentDate: string
 }
 
-export interface RecurringPendingItem {
+export interface RecurringPendingItem extends PaymentSettings {
   templateId: number
   description: string
   category: string
@@ -111,7 +122,7 @@ export interface RecurringPendingItem {
   multiplePerMonth: boolean
 }
 
-export interface RecurringPlan {
+export interface RecurringPlan extends PaymentSettings {
   id: number
   description: string
   amount: number

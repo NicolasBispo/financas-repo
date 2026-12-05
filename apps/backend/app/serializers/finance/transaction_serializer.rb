@@ -37,7 +37,7 @@ module Finance
         paymentMethod: t.payment_method,
         paymentDate: t.payment_date&.iso8601,
         notes: t.notes
-      }
+      }.merge(PaymentSettingsSerializer.call(t.parent_transaction || t))
     end
   end
 end
