@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react'
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useMonth } from '@/hooks/use-month'
-import { useBulkDelete, useBulkSetPaid, useBanks, useDeleteSpreadsheetRow, useSpreadsheet } from '@/hooks/use-finance'
+import {
+  useBulkDelete,
+  useBulkSetPaid,
+  useBanks,
+  useCategories,
+  useDeleteSpreadsheetRow,
+  useSpreadsheet,
+} from '@/hooks/use-finance'
 import type { SpreadsheetRow } from '@/types/finance'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -25,6 +32,7 @@ import {
 import { MonthSelector } from '@/components/finance/month-selector'
 import { SpreadsheetEditableRow } from '@/components/finance/spreadsheet-editable-row'
 import { BankMultiSelect, type BankFilterValue } from '@/components/finance/bank-multi-select'
+import { CategoryMultiSelect } from '@/components/finance/category-multi-select'
 
 const authedRoute = getRouteApi('/_authed')
 
@@ -45,6 +53,7 @@ function SpreadsheetPage() {
   const [paid, setPaid] = useState<'all' | 'paid' | 'unpaid'>('all')
   const [type, setType] = useState<string>('all')
   const [bankFilter, setBankFilter] = useState<BankFilterValue[]>([])
+  const [categoryFilter, setCategoryFilter] = useState<number[]>([])
   const [sort, setSort] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
@@ -54,14 +63,16 @@ function SpreadsheetPage() {
       end: range.end,
       paid: paid === 'all' ? undefined : paid,
       types: type === 'all' ? undefined : [type],
+      categories: categoryFilter.length > 0 ? categoryFilter : undefined,
       banks: bankFilter.length > 0 ? bankFilter : undefined,
       sort,
     }),
-    [range.start, range.end, paid, type, bankFilter, sort],
+    [range.start, range.end, paid, type, categoryFilter, bankFilter, sort],
   )
 
   const spreadsheet = useSpreadsheet(filters)
   const banks = useBanks()
+  const categories = useCategories()
   const bulkSetPaid = useBulkSetPaid()
   const bulkDelete = useBulkDelete()
   const deleteRow = useDeleteSpreadsheetRow()
@@ -122,6 +133,12 @@ function SpreadsheetPage() {
             ))}
           </SelectContent>
         </Select>
+
+        <CategoryMultiSelect
+          categories={categories.data ?? []}
+          selected={categoryFilter}
+          onChange={setCategoryFilter}
+        />
 
         <BankMultiSelect banks={banks.data ?? []} selected={bankFilter} onChange={setBankFilter} />
 
@@ -191,6 +208,7 @@ function SpreadsheetPage() {
                     </TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Descrição</TableHead>
+                    <TableHead>Categoria</TableHead>
                     <TableHead>
                       <button
                         type="button"
