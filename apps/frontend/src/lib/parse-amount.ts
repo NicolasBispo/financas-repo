@@ -1,3 +1,5 @@
+import { formatCurrency } from '@/lib/format'
+
 /** Parse amounts typed with either `,` or `.` as decimal separator (and `1.234,56`). */
 export function parseFlexibleAmount(raw: string): number {
   const cleaned = raw.trim().replace(/\s/g, '')
@@ -41,4 +43,16 @@ export function normalizeAmountInput(raw: string): string {
   }
 
   return result
+}
+
+/**
+ * What the amount field shows: the currency format (`R$ 23,97`) while idle,
+ * and the bare number with a comma (`23,97`) while it is being edited.
+ * `value` is the field state, already normalized to a `.` decimal separator.
+ */
+export function amountFieldDisplay(value: string, currency: string, editing: boolean): string {
+  if (editing) return value.replace('.', ',')
+  const amount = Number(value)
+  if (value === '' || Number.isNaN(amount)) return value
+  return formatCurrency(amount, currency)
 }

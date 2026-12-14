@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useUpdateSpreadsheetRow } from '@/hooks/use-finance'
 import { toDateInputValue } from '@/lib/format'
-import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
+import { amountFieldDisplay, normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
 import { spreadsheetRowPayload, spreadsheetRowStatusClass } from '@/lib/spreadsheet-row'
 import type { BankAccount, Category, SpreadsheetRow } from '@/types/finance'
 import { Badge } from '@/components/ui/badge'
@@ -42,6 +42,7 @@ export function SpreadsheetEditableRow({ row, banks, categories, selected, onTog
   const [paymentMethod, setPaymentMethod] = useState(row.paymentMethod ?? '')
   const [amount, setAmount] = useState(String(row.amount))
   const [isPaid, setIsPaid] = useState(row.isPaid)
+  const [editingAmount, setEditingAmount] = useState(false)
 
   useEffect(() => {
     setDebitName(row.debitName)
@@ -142,14 +143,19 @@ export function SpreadsheetEditableRow({ row, banks, categories, selected, onTog
       <TableCell>
         <SpreadsheetBankSelect row={row} banks={banks} />
       </TableCell>
-      <TableCell className="min-w-24">
+      <TableCell className="min-w-32">
         <Input
           className="h-8 border-transparent bg-transparent px-1 text-right tabular-nums shadow-none focus-visible:border-input focus-visible:bg-background"
           type="text"
           inputMode="decimal"
-          value={amount}
+          value={amountFieldDisplay(amount, row.currency, editingAmount)}
+          onFocus={() => setEditingAmount(true)}
           onChange={(e) => setAmount(normalizeAmountInput(e.target.value))}
-          onBlur={saveTextFields}
+          onBlur={() => {
+            setEditingAmount(false)
+            saveTextFields()
+          }}
+          aria-label="Valor"
           disabled={updateRow.isPending}
         />
       </TableCell>
