@@ -106,6 +106,15 @@ export function SpreadsheetEditableRow({ row, banks, selected, onToggleSelect, o
         />
       </TableCell>
       <TableCell className="min-w-32">
+        <span className="inline-flex items-center gap-1.5 text-sm">
+          <span
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: row.categoryColorHex ?? 'var(--muted-foreground)' }}
+          />
+          <span className="truncate">{row.categoryLabel}</span>
+        </span>
+      </TableCell>
+      <TableCell className="min-w-32">
         <DateField
           className="border-transparent bg-transparent shadow-none focus-visible:border-input focus-visible:bg-background"
           value={dueDate}
