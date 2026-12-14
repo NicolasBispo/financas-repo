@@ -4,7 +4,7 @@ import { useUpdateSpreadsheetRow } from '@/hooks/use-finance'
 import { toDateInputValue } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
 import { spreadsheetRowPayload, spreadsheetRowStatusClass } from '@/lib/spreadsheet-row'
-import type { BankAccount, SpreadsheetRow } from '@/types/finance'
+import type { BankAccount, Category, SpreadsheetRow } from '@/types/finance'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -13,11 +13,13 @@ import { DateField } from '@/components/ui/date-field'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { PaymentMethodSelect } from '@/components/finance/payment-method-select'
 import { SpreadsheetBankSelect } from '@/components/finance/spreadsheet-bank-select'
+import { SpreadsheetCategorySelect } from '@/components/finance/spreadsheet-category-select'
 import { cn } from '@/lib/utils'
 
 interface Props {
   row: SpreadsheetRow
   banks: BankAccount[]
+  categories: Category[]
   selected: boolean
   onToggleSelect: () => void
   onDelete: () => void
@@ -31,7 +33,7 @@ function todayInputValue(): string {
   return toDateInputValue(new Date().toISOString())
 }
 
-export function SpreadsheetEditableRow({ row, banks, selected, onToggleSelect, onDelete }: Props) {
+export function SpreadsheetEditableRow({ row, banks, categories, selected, onToggleSelect, onDelete }: Props) {
   const updateRow = useUpdateSpreadsheetRow()
 
   const [debitName, setDebitName] = useState(row.debitName)
@@ -106,13 +108,7 @@ export function SpreadsheetEditableRow({ row, banks, selected, onToggleSelect, o
         />
       </TableCell>
       <TableCell className="min-w-32">
-        <span className="inline-flex items-center gap-1.5 text-sm">
-          <span
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: row.categoryColorHex ?? 'var(--muted-foreground)' }}
-          />
-          <span className="truncate">{row.categoryLabel}</span>
-        </span>
+        <SpreadsheetCategorySelect row={row} categories={categories} />
       </TableCell>
       <TableCell className="min-w-32">
         <DateField
