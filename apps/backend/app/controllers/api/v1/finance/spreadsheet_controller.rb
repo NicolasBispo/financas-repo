@@ -34,6 +34,9 @@ module API
             currency_code: ::Finance::Currency.normalize(params[:currency])
           }
           attrs[:bank_account_id] = resolve_bank_account_id(params[:bankAccountId]) if params.key?(:bankAccountId)
+          if params[:categoryId].present?
+            attrs[:transaction_category] = resolve_category(category_id: params[:categoryId])
+          end
           if params.key?(:paymentMethod)
             attrs[:payment_method] = params[:paymentMethod].to_s.strip.presence&.upcase
           end

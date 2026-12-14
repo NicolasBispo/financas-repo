@@ -184,11 +184,13 @@ export interface SpreadsheetRow {
   id: number
   debitType: SpreadsheetDebitType
   debitName: string
+  transactionType: 'Income' | 'Expense'
   dueDate: string
   amount: number
   isPaid: boolean
   isOverdue: boolean
   currency: string
+  categoryId: number
   categoryLabel: string
   categoryColorHex: string | null
   creditCardLabel: string | null

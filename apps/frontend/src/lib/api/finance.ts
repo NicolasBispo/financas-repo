@@ -346,6 +346,7 @@ export interface UpdateSpreadsheetRowPayload {
   isPaid: boolean
   currency: string
   bankAccountId?: number | null
+  categoryId?: number
   paymentDate?: string | null
   paymentMethod?: string | null
 }

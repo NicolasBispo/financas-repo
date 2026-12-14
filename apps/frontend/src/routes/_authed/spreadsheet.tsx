@@ -8,6 +8,7 @@ import {
   useBanks,
   useCategories,
   useDeleteSpreadsheetRow,
+  useFinanceSettings,
   useSpreadsheet,
 } from '@/hooks/use-finance'
 import type { SpreadsheetRow } from '@/types/finance'
@@ -33,6 +34,8 @@ import { MonthSelector } from '@/components/finance/month-selector'
 import { SpreadsheetEditableRow } from '@/components/finance/spreadsheet-editable-row'
 import { BankMultiSelect, type BankFilterValue } from '@/components/finance/bank-multi-select'
 import { CategoryMultiSelect } from '@/components/finance/category-multi-select'
+import { SpreadsheetSummary } from '@/components/finance/spreadsheet-summary'
+import { summarizeSpreadsheet } from '@/lib/spreadsheet-row'
 
 const authedRoute = getRouteApi('/_authed')
 
@@ -73,11 +76,15 @@ function SpreadsheetPage() {
   const spreadsheet = useSpreadsheet(filters)
   const banks = useBanks()
   const categories = useCategories()
+  const settings = useFinanceSettings()
+  const currency = settings.data?.defaultCurrency ?? 'BRL'
   const bulkSetPaid = useBulkSetPaid()
   const bulkDelete = useBulkDelete()
   const deleteRow = useDeleteSpreadsheetRow()
 
   const rows = spreadsheet.data ?? []
+  const summary = useMemo(() => summarizeSpreadsheet(rows), [rows])
+  const filtered = paid !== 'all' || type !== 'all' || categoryFilter.length > 0 || bankFilter.length > 0
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id))
 
   function toggleRow(id: number) {
@@ -174,6 +181,8 @@ function SpreadsheetPage() {
         ) : null}
       </div>
 
+      <SpreadsheetSummary summary={summary} currency={currency} isLoading={spreadsheet.isLoading} filtered={filtered} />
+
       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-3 rounded-sm bg-emerald-500/30" /> Pago
@@ -237,6 +246,7 @@ function SpreadsheetPage() {
                       key={row.id}
                       row={row}
                       banks={banks.data ?? []}
+                      categories={categories.data ?? []}
                       selected={selected.has(row.id)}
                       onToggleSelect={() => toggleRow(row.id)}
                       onDelete={() => deleteRow.mutate(row.id)}
