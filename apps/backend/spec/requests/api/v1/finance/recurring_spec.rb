@@ -186,4 +186,99 @@ describe 'Finance recurring' do
       expect(response.parsed_body['multiplePerMonth']).to be(true)
     end
   end
+
+  describe 'fixed bills linked to a credit card' do
+    let(:card) { create(:credit_card, user:, name: 'Nubank') }
+
+    it 'creates a template on the card and returns it in the list' do
+      post '/api/v1/finance/recurring',
+           params: { description: 'Netflix', amount: 55.9, type: 'Expense', frequency: 'Monthly',
+                     startDate: Time.current.iso8601, categoryId: category.id, creditCardId: card.id },
+           headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json[:creditCardId]).to eq(card.id)
+
+      get '/api/v1/finance/recurring', headers: auth_headers
+      expect(json.first).to include(creditCardId: card.id, creditCardName: 'Nubank')
+    end
+
+    it 'ignores the card on income templates' do
+      post '/api/v1/finance/recurring',
+           params: { description: 'Salário', amount: 5000, type: 'Income', frequency: 'Monthly',
+                     startDate: Time.current.iso8601, categoryId: category.id, creditCardId: card.id },
+           headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json[:creditCardId]).to be_nil
+    end
+
+    it "rejects another user's card" do
+      other_card = create(:credit_card)
+
+      post '/api/v1/finance/recurring',
+           params: { description: 'Netflix', amount: 55.9, type: 'Expense', frequency: 'Monthly',
+                     startDate: Time.current.iso8601, categoryId: category.id, creditCardId: other_card.id },
+           headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'launches occurrences on the card so they show up on its invoice' do
+      root = recurring_root(credit_card: card)
+
+      get '/api/v1/finance/recurring/pending',
+          params: { start: Time.current.beginning_of_month.iso8601, end: Time.current.end_of_month.iso8601 },
+          headers: auth_headers
+      expect(json.first).to include(templateId: root.id, creditCardId: card.id, creditCardName: 'Nubank')
+
+      post '/api/v1/finance/recurring/occurrence',
+           params: { templateId: root.id, amount: 97, dueDate: Time.current.iso8601 },
+           headers: auth_headers, as: :json
+      expect(response).to have_http_status(:created)
+      expect(json[:creditCardId]).to eq(card.id)
+
+      get "/api/v1/finance/credit-cards/#{card.id}/summary",
+          params: { year: Time.current.year, month: Time.current.month },
+          headers: auth_headers
+      expect(json[:totalAmount]).to eq(97.0)
+    end
+
+    it 'moves the open occurrences of this month when the card is linked later' do
+      root = recurring_root
+      open_now = create(:financial_transaction, user:, transaction_category: category, description: 'Internet',
+                                                amount: 97, date: Time.current, kind: :recurring_occurrence,
+                                                parent_transaction: root, is_paid: false)
+      paid_now = create(:financial_transaction, user:, transaction_category: category, description: 'Internet',
+                                                amount: 97, date: Time.current, kind: :recurring_occurrence,
+                                                parent_transaction: root, is_paid: true)
+      past = create(:financial_transaction, user:, transaction_category: category, description: 'Internet',
+                                            amount: 97, date: 2.months.ago, kind: :recurring_occurrence,
+                                            parent_transaction: root, is_paid: false)
+
+      put "/api/v1/finance/recurring/#{root.id}",
+          params: { creditCardId: card.id }, headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(json[:creditCardId]).to eq(card.id)
+      expect(open_now.reload.credit_card_id).to eq(card.id)
+      expect(paid_now.reload.credit_card_id).to be_nil
+      expect(past.reload.credit_card_id).to be_nil
+
+      put "/api/v1/finance/recurring/#{root.id}",
+          params: { creditCardId: nil }, headers: auth_headers, as: :json
+
+      expect(json[:creditCardId]).to be_nil
+      expect(open_now.reload.credit_card_id).to be_nil
+    end
+
+    it 'drops the card when the template becomes income' do
+      root = recurring_root(credit_card: card)
+
+      put "/api/v1/finance/recurring/#{root.id}",
+          params: { type: 'Income' }, headers: auth_headers, as: :json
+
+      expect(json[:creditCardId]).to be_nil
+    end
+  end
 end

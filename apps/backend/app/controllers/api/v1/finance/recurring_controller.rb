@@ -8,7 +8,7 @@ module API
         def index
           roots = current_user.financial_transactions
                               .where(kind: :recurring_root)
-                              .includes(:transaction_category, :child_transactions, :bank_account)
+                              .includes(:transaction_category, :child_transactions, :bank_account, :credit_card)
                               .order(date: :desc)
           render json: roots.map { |root| ::Finance::RecurringPlanSerializer.call(root) }
         end
@@ -31,7 +31,8 @@ module API
             frequency: frequency,
             start_date: parse_time(params[:startDate]) || Time.current,
             recurrence_end_date: parse_time(params[:recurrenceEndDate]),
-            currency_code: currency
+            currency_code: currency,
+            credit_card_id: resolve_credit_card_id(type, params[:creditCardId])
           )
           root.recurrence_multiple = cast_boolean(params[:multiplePerMonth]) if params.key?(:multiplePerMonth)
           root.save!
@@ -88,7 +89,10 @@ module API
               suggestedDueDay: template.date.day,
               type: template.transaction_type.camelize,
               frequency: template.recurrence_frequency.camelize,
-              multiplePerMonth: template.recurrence_multiple
+              multiplePerMonth: template.recurrence_multiple,
+              creditCardId: template.credit_card_id,
+              creditCardName: template.credit_card&.name,
+              creditCardColorHex: template.credit_card&.color_hex
             }.merge(::Finance::PaymentSettingsSerializer.call(template))
           end
           render json: items
@@ -114,6 +118,7 @@ module API
             transaction_type: template.transaction_type,
             date: due_date,
             currency_code: template.currency_code,
+            credit_card_id: template.credit_card_id,
             bank_account_id: resolve_bank_account_id(params[:bankAccountId]),
             **occurrence_payment_attrs
           )
@@ -126,7 +131,11 @@ module API
         def update
           root = recurring_root_scope.find(params[:id])
           apply_template_updates!(root)
-          root.save!
+          card_changed = root.credit_card_id_changed?
+          FinancialTransaction.transaction do
+            root.save!
+            sync_open_occurrences_card!(root) if card_changed
+          end
           render json: ::Finance::RecurringPlanSerializer.call(
             with_recurring_associations(root)
           )
@@ -157,7 +166,7 @@ module API
 
         def with_recurring_associations(root)
           current_user.financial_transactions
-                      .includes(:transaction_category, :child_transactions, :bank_account)
+                      .includes(:transaction_category, :child_transactions, :bank_account, :credit_card)
                       .find(root.id)
         end
 
@@ -181,6 +190,7 @@ module API
 
           root.recurrence_paused = cast_boolean(params[:recurrencePaused]) if params.key?(:recurrencePaused)
           root.recurrence_multiple = cast_boolean(params[:multiplePerMonth]) if params.key?(:multiplePerMonth)
+          apply_credit_card_update!(root)
 
           return unless params.key?(:categoryId) || params.key?(:category)
 
@@ -190,12 +200,31 @@ module API
           )
         end
 
+        # Only expenses go on a card: switching the template to income drops it.
+        def apply_credit_card_update!(root)
+          if params.key?(:creditCardId)
+            root.credit_card_id = resolve_credit_card_id(root.transaction_type, params[:creditCardId])
+          elsif root.income?
+            root.credit_card_id = nil
+          end
+        end
+
+        # Linking (or unlinking) a card moves the not-yet-paid occurrences from
+        # this month on, so the current invoice reflects the change; paid and
+        # past ones keep the card they were charged on.
+        def sync_open_occurrences_card!(root)
+          root.child_transactions
+              .where(kind: :recurring_occurrence, is_paid: false)
+              .where('date >= ?', Time.current.beginning_of_month)
+              .update_all(credit_card_id: root.credit_card_id, updated_at: Time.current)
+        end
+
         def pending_templates(_start_at, end_at)
           current_user.financial_transactions
                       .where(kind: :recurring_root, recurrence_paused: false)
                       .where('date <= ?', end_at)
                       .where('recurrence_end_date IS NULL OR recurrence_end_date >= ?', _start_at)
-                      .includes(:transaction_category, :bank_account)
+                      .includes(:transaction_category, :bank_account, :credit_card)
                       .to_a
         end
 

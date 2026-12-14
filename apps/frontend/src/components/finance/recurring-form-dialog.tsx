@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { useUpdateRecurring } from '@/hooks/use-finance'
 import { toDateInputValue } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
-import type { Category, RecurringPlan, RecurrenceFrequency } from '@/types/finance'
+import type { Category, CreditCard, RecurringPlan, RecurrenceFrequency } from '@/types/finance'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -39,11 +39,12 @@ function toIso(dateInput: string): string {
 interface Props {
   plan: RecurringPlan | null
   categories: Category[]
+  creditCards: CreditCard[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Props) {
+export function RecurringFormDialog({ plan, categories, creditCards, open, onOpenChange }: Props) {
   const updateRecurring = useUpdateRecurring()
 
   const [description, setDescription] = useState('')
@@ -54,6 +55,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
   const [recurrenceEndDate, setRecurrenceEndDate] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [multiplePerMonth, setMultiplePerMonth] = useState(false)
+  const [creditCardId, setCreditCardId] = useState('none')
 
   useEffect(() => {
     if (open && plan) {
@@ -65,6 +67,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
       setRecurrenceEndDate(plan.recurrenceEndDate ? toDateInputValue(plan.recurrenceEndDate) : '')
       setCategoryId(String(plan.categoryId))
       setMultiplePerMonth(plan.multiplePerMonth ?? false)
+      setCreditCardId(plan.creditCardId ? String(plan.creditCardId) : 'none')
     }
   }, [open, plan])
 
@@ -82,6 +85,7 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
         recurrenceEndDate: recurrenceEndDate ? toIso(recurrenceEndDate) : null,
         categoryId: Number(categoryId),
         multiplePerMonth,
+        creditCardId: type === 'Expense' && creditCardId !== 'none' ? Number(creditCardId) : null,
       },
     })
     onOpenChange(false)
@@ -174,6 +178,28 @@ export function RecurringFormDialog({ plan, categories, open, onOpenChange }: Pr
               <DateField value={recurrenceEndDate} onChange={setRecurrenceEndDate} />
             </div>
           </div>
+          {type === 'Expense' && creditCards.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label>Cartão (opcional)</Label>
+              <Select value={creditCardId} onValueChange={setCreditCardId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem cartão</SelectItem>
+                  {creditCards.map((card) => (
+                    <SelectItem key={card.id} value={String(card.id)}>
+                      {card.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Os lançamentos entram na fatura do cartão. Ao trocar, os ainda não pagos deste mês em diante
+                acompanham.
+              </p>
+            </div>
+          ) : null}
           <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
             <Checkbox
               id="multiple-edit"

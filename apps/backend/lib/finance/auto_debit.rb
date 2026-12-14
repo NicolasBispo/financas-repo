@@ -106,6 +106,7 @@ module Finance
         category: template.transaction_category, parent: template,
         transaction_type: template.transaction_type, date: noon(date),
         currency_code: template.currency_code, is_paid: true,
+        credit_card_id: template.credit_card_id,
         bank_account_id: template.bank_account_id, payment_method: PAYMENT_METHOD,
         payment_date: noon(date)
       )

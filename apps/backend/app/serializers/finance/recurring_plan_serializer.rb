@@ -33,7 +33,10 @@ module Finance
         lastOccurrenceDate: last_occurrence&.date&.iso8601,
         isActive: active,
         isPaused: @root.recurrence_paused,
-        multiplePerMonth: @root.recurrence_multiple
+        multiplePerMonth: @root.recurrence_multiple,
+        creditCardId: @root.credit_card_id,
+        creditCardName: @root.credit_card&.name,
+        creditCardColorHex: @root.credit_card&.color_hex
       }.merge(PaymentSettingsSerializer.call(@root))
     end
   end

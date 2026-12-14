@@ -148,6 +148,9 @@ export interface RecurringPendingItem extends PaymentSettings {
   frequency: RecurrenceFrequency
   // Charged any number of times in the month (e.g. sessions).
   multiplePerMonth: boolean
+  creditCardId: number | null
+  creditCardName: string | null
+  creditCardColorHex: string | null
 }
 
 export interface RecurringPlan extends PaymentSettings {
@@ -166,6 +169,10 @@ export interface RecurringPlan extends PaymentSettings {
   isActive: boolean
   isPaused: boolean
   multiplePerMonth: boolean
+  // Fixed bill charged on a credit card: its occurrences land on the invoice.
+  creditCardId: number | null
+  creditCardName: string | null
+  creditCardColorHex: string | null
 }
 
 export interface RecurringSkippedItem {
