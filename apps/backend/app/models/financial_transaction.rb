@@ -126,20 +126,22 @@ class FinancialTransaction < ApplicationRecord
   end
 
   def self.build_recurring_root(user:, description:, amount:, category:, transaction_type:,
-                               frequency:, start_date:, recurrence_end_date:, currency_code:)
+                               frequency:, start_date:, recurrence_end_date:, currency_code:,
+                               credit_card_id: nil)
     new(user:, description:, amount:, transaction_category: category,
         transaction_type:, kind: :recurring_root, recurrence_frequency: frequency,
-        recurrence_end_date:, date: start_date, is_paid: false, currency_code:)
+        recurrence_end_date:, date: start_date, is_paid: false, currency_code:,
+        credit_card_id:)
   end
 
   def self.build_recurring_occurrence(user:, description:, amount:, category:, parent:,
                                      transaction_type:, date:, currency_code:, is_paid: nil,
                                      bank_account_id: nil, payment_method: nil,
-                                     payment_date: nil, notes: nil)
+                                     payment_date: nil, notes: nil, credit_card_id: nil)
     paid = is_paid.nil? ? transaction_type.to_s == 'income' : is_paid
     new(user:, description:, amount:, transaction_category: category,
         transaction_type:, kind: :recurring_occurrence, parent_transaction: parent,
-        date:, is_paid: paid, currency_code:,
+        date:, is_paid: paid, currency_code:, credit_card_id:,
         bank_account_id:, payment_method:, payment_date:, notes:)
   end
 

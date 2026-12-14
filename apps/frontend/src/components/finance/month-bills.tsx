@@ -59,6 +59,9 @@ function BillMeta({ bill }: { bill: MonthBill }) {
     const count = bill.charges.length
     parts.push(count === 0 ? 'nenhuma cobrança ainda' : `${count} ${count === 1 ? 'cobrança' : 'cobranças'} no mês`)
   }
+  if (bill.source !== 'transaction' && bill.pending.creditCardName) {
+    parts.push(bill.pending.creditCardName)
+  }
   if (bill.source === 'transaction') {
     const tx = bill.transaction
     if (tx.creditCardName) parts.push(tx.creditCardName)

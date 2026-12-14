@@ -223,6 +223,7 @@ export function TransactionWizard({
             startDate: toIso(date),
             currency,
             multiplePerMonth: frequency === 'Monthly' && multiplePerMonth,
+            creditCardId: recurringType === 'Expense' ? cardId : undefined,
             ...categoryFields(),
           })
         } else {
@@ -245,7 +246,8 @@ export function TransactionWizard({
     }
   }
 
-  const showCreditCard = mode === 'expense' || mode === 'installment'
+  const showCreditCard =
+    mode === 'expense' || mode === 'installment' || (mode === 'recurring' && recurringType === 'Expense')
   const showBank = (mode === 'expense' || mode === 'income') && banks.length > 0
 
   return (

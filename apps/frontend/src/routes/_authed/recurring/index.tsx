@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import { CreditCard as CreditCardIcon, Pencil, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import {
   useCategories,
   useCreditCards,
@@ -116,6 +116,15 @@ function RecurringPage() {
                       ) : null}
                       {plan.isPaused ? <Badge variant="outline">Pausada</Badge> : null}
                       {plan.multiplePerMonth ? <Badge variant="secondary">Várias por mês</Badge> : null}
+                      {plan.creditCardName ? (
+                        <Badge variant="outline" className="gap-1">
+                          <CreditCardIcon
+                            className="size-3"
+                            style={plan.creditCardColorHex ? { color: plan.creditCardColorHex } : undefined}
+                          />
+                          {plan.creditCardName}
+                        </Badge>
+                      ) : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {plan.category} · {FREQUENCY_LABELS[plan.frequency] ?? plan.frequency} ·{' '}
@@ -200,6 +209,7 @@ function RecurringPage() {
       <RecurringFormDialog
         plan={editing}
         categories={categories.data ?? []}
+        creditCards={creditCards.data ?? []}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       />
