@@ -58,6 +58,11 @@ class FinancialTransaction < ApplicationRecord
                                 foreign_key: :parent_transaction_id,
                                 inverse_of: :parent_transaction,
                                 dependent: :destroy
+  # Months the user skipped for this recurring template; without this the FK
+  # blocks deleting a template that has any skipped month.
+  has_many :recurring_period_skips, foreign_key: :recurring_template_id,
+                                    inverse_of: :recurring_template,
+                                    dependent: :delete_all
 
   enum :transaction_type, { income: 0, expense: 1 }
   enum :kind, { standalone: 0, installment_root: 1, installment_part: 2,
