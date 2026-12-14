@@ -29,6 +29,12 @@ export function monthRange(year: number, month: number): { start: string; end: s
   return { start: start.toISOString(), end: end.toISOString() }
 }
 
+// Last instant of a given month in UTC — the same convention as monthRange, so
+// an end date saved with it never spills into the next month's range.
+export function endOfMonthIso(year: number, month: number): string {
+  return new Date(Date.UTC(year, month, 0, 23, 59, 59)).toISOString()
+}
+
 export function toDateInputValue(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''

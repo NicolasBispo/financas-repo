@@ -90,6 +90,32 @@ describe 'Finance recurring' do
       expect(FinancialTransaction.exists?(root.id)).to be(false)
       expect(FinancialTransaction.exists?(occurrence.id)).to be(false)
     end
+
+    it 'removes a template that has skipped months' do
+      root = recurring_root
+      skip = RecurringPeriodSkip.create!(user:, recurring_template: root,
+                                         period_year: Date.current.year, period_month: Date.current.month)
+
+      delete "/api/v1/finance/recurring/#{root.id}", headers: auth_headers
+
+      expect(response).to have_http_status(:no_content)
+      expect(FinancialTransaction.exists?(root.id)).to be(false)
+      expect(RecurringPeriodSkip.exists?(skip.id)).to be(false)
+    end
+  end
+
+  describe 'GET /api/v1/finance/recurring/pending after finishing a template' do
+    it 'hides the template in the month after its end date' do
+      root = recurring_root(recurrence_end_date: Time.utc(2026, 12, 31, 23, 59, 59), date: Time.utc(2026, 11, 10))
+
+      get '/api/v1/finance/recurring/pending', headers: auth_headers,
+                                               params: { start: '2026-12-01T00:00:00.000Z', end: '2026-12-31T23:59:59.000Z' }
+      expect(response.parsed_body.pluck('templateId')).to include(root.id)
+
+      get '/api/v1/finance/recurring/pending', headers: auth_headers,
+                                               params: { start: '2027-01-01T00:00:00.000Z', end: '2027-01-31T23:59:59.000Z' }
+      expect(response.parsed_body.pluck('templateId')).not_to include(root.id)
+    end
   end
   describe 'POST /api/v1/finance/recurring/occurrence' do
     it 'launches the occurrence already paid when isPaid is sent' do

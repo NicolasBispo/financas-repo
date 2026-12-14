@@ -10,7 +10,7 @@ import {
 } from '@/hooks/use-finance'
 import { dueDateFor, todayInput, type MonthBill } from '@/hooks/use-month-bills'
 import { cn } from '@/lib/utils'
-import { dateInputToBR, formatCurrency } from '@/lib/format'
+import { dateInputToBR, endOfMonthIso, formatCurrency } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,11 +42,6 @@ interface MonthBillsProps {
   month: number
   currency: string
   banks: BankAccount[]
-}
-
-function endOfMonthIso(year: number, month: number): string {
-  const lastDay = new Date(year, month, 0).getDate()
-  return new Date(year, month - 1, lastDay, 23, 59, 59).toISOString()
 }
 
 function toNoonIso(dateInput: string): string {
