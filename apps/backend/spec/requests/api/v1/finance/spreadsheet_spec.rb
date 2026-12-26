@@ -22,6 +22,18 @@ describe 'Finance spreadsheet' do
       expect(response.parsed_body.first).to include('categoryId' => food.id, 'categoryLabel' => 'Comida',
                                                     'transactionType' => 'Expense')
     end
+
+    it 'labels both sides of a transfer as Transferência, never as Receita' do
+      from, to = %w[A B].map { |name| user.bank_accounts.create!(name:, institution_name: name) }
+      Finance::Transfer.call(user:, from:, to:, amount: 2000, date: Date.new(2026, 12, 14))
+      period = { start: '2026-12-01T00:00:00Z', end: '2026-12-31T23:59:59Z' }
+
+      get '/api/v1/finance/spreadsheet', headers: auth_headers, params: period.merge(types: 'Transferência')
+      expect(response.parsed_body.pluck('transactionType')).to contain_exactly('Income', 'Expense')
+
+      get '/api/v1/finance/spreadsheet', headers: auth_headers, params: period.merge(types: 'Receita')
+      expect(response.parsed_body).to be_empty
+    end
   end
 
   describe 'PUT /api/v1/finance/spreadsheet/:id' do

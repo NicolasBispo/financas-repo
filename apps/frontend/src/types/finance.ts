@@ -9,7 +9,7 @@ export type TransactionKind =
 
 export type RecurrenceFrequency = 'Daily' | 'Weekly' | 'Monthly' | 'Yearly'
 
-export type SpreadsheetDebitType = 'Recorrente' | 'Parcela' | 'Cartão' | 'Receita' | 'Despesa'
+export type SpreadsheetDebitType = 'Recorrente' | 'Parcela' | 'Cartão' | 'Receita' | 'Despesa' | 'Transferência'
 
 // Payment link + débito automático, stored on the bill's source (standalone
 // transaction, installment plan or recurring template).

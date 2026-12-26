@@ -157,6 +157,8 @@ class FinancialTransaction < ApplicationRecord
 
   # Localized spreadsheet bucket label (matches the legacy categorization).
   def spreadsheet_debit_type
+    return 'Transferência' if transfer?
+
     case kind
     when 'recurring_occurrence' then 'Recorrente'
     when 'installment_part' then 'Parcela'

@@ -43,7 +43,7 @@ export const Route = createFileRoute('/_authed/spreadsheet')({
   component: SpreadsheetPage,
 })
 
-const DEBIT_TYPES = ['Recorrente', 'Parcela', 'Cartão', 'Receita', 'Despesa']
+const DEBIT_TYPES = ['Recorrente', 'Parcela', 'Cartão', 'Receita', 'Despesa', 'Transferência']
 const PAID_FILTERS = [
   { value: 'all', label: 'Todos' },
   { value: 'paid', label: 'Pagos' },

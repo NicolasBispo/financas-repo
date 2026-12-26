@@ -41,6 +41,7 @@ export interface SpreadsheetSummary {
 
 // Totals of the rows on screen, so they follow every filter applied.
 // "Pagos / em aberto / atrasados" count only expenses; income has its own "recebido".
+// Transfers between own accounts are neither income nor expense.
 export function summarizeSpreadsheet(rows: SpreadsheetRow[]): SpreadsheetSummary {
   const cents = (value: number) => Math.round(value * 100)
   const total = {
@@ -49,6 +50,7 @@ export function summarizeSpreadsheet(rows: SpreadsheetRow[]): SpreadsheetSummary
   }
 
   for (const row of rows) {
+    if (row.debitType === 'Transferência') continue
     const amount = cents(row.amount)
     if (row.transactionType === 'Income') {
       total.income += amount

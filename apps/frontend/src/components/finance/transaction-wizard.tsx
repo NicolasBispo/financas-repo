@@ -4,6 +4,7 @@ import {
   useCreateInstallment,
   useCreateRecurring,
   useCreateTransaction,
+  useCreateTransfer,
 } from '@/hooks/use-finance'
 import { addMonthsToDateInput, formatCurrency } from '@/lib/format'
 import { normalizeAmountInput, parseFlexibleAmount } from '@/lib/parse-amount'
@@ -31,11 +32,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-type Mode = 'expense' | 'income' | 'installment' | 'recurring'
+type Mode = 'expense' | 'income' | 'transfer' | 'installment' | 'recurring'
 
 const MODES: { value: Mode; label: string }[] = [
   { value: 'expense', label: 'Despesa' },
   { value: 'income', label: 'Receita' },
+  { value: 'transfer', label: 'Transferência entre contas' },
   { value: 'installment', label: 'Parcelamento' },
   { value: 'recurring', label: 'Recorrente' },
 ]
@@ -50,6 +52,8 @@ const FREQUENCY_LABELS: Record<string, string> = {
 
 // Sentinel value for the "create a new category" option in the category select.
 const NEW_CATEGORY = '__new__'
+// Transfer side for an account the app doesn't track.
+const OUTSIDE = 'outside'
 
 interface Parcel {
   amount: string
@@ -107,6 +111,8 @@ export function TransactionWizard({
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [creditCardId, setCreditCardId] = useState('none')
   const [bankAccountId, setBankAccountId] = useState('none')
+  const [fromAccountId, setFromAccountId] = useState('')
+  const [toAccountId, setToAccountId] = useState('')
   const [frequency, setFrequency] = useState('Monthly')
   const [multiplePerMonth, setMultiplePerMonth] = useState(false)
   const [recurringType, setRecurringType] = useState<'Income' | 'Expense'>(defaultRecurringType)
@@ -116,8 +122,12 @@ export function TransactionWizard({
   const createTransaction = useCreateTransaction()
   const createInstallment = useCreateInstallment()
   const createRecurring = useCreateRecurring()
+  const createTransfer = useCreateTransfer()
   const isPending =
-    createTransaction.isPending || createInstallment.isPending || createRecurring.isPending
+    createTransaction.isPending ||
+    createInstallment.isPending ||
+    createRecurring.isPending ||
+    createTransfer.isPending
 
   const hasCategories = categories.length > 0
   const showCategoryInput = creatingCategory || !hasCategories
@@ -147,6 +157,8 @@ export function TransactionWizard({
     setCreatingCategory(false)
     setCreditCardId('none')
     setBankAccountId('none')
+    setFromAccountId('')
+    setToAccountId('')
     setFrequency('Monthly')
     setRecurringType(defaultRecurringType)
     setMultiplePerMonth(false)
@@ -185,7 +197,7 @@ export function TransactionWizard({
     event.preventDefault()
     setError(null)
 
-    if (!description.trim()) return setError('Informe uma descrição.')
+    if (mode !== 'transfer' && !description.trim()) return setError('Informe uma descrição.')
 
     const cardId = creditCardId !== 'none' ? Number(creditCardId) : undefined
     const bankId = bankAccountId !== 'none' ? Number(bankAccountId) : undefined
@@ -214,7 +226,18 @@ export function TransactionWizard({
         if (!amount || Number.isNaN(numericAmount) || numericAmount <= 0) {
           return setError('Informe um valor válido.')
         }
-        if (mode === 'recurring') {
+        if (mode === 'transfer') {
+          if (!fromAccountId || !toAccountId) return setError('Escolha a conta de origem e a de destino.')
+          if (fromAccountId === toAccountId) return setError('Escolha contas diferentes.')
+          const toId = (id: string) => (id === OUTSIDE ? null : Number(id))
+          await createTransfer.mutateAsync({
+            fromBankAccountId: toId(fromAccountId),
+            toBankAccountId: toId(toAccountId),
+            amount: numericAmount,
+            date,
+            description: description.trim() || undefined,
+          })
+        } else if (mode === 'recurring') {
           await createRecurring.mutateAsync({
             description: description.trim(),
             amount: numericAmount,
@@ -291,15 +314,46 @@ export function TransactionWizard({
                 ))}
               </SelectContent>
             </Select>
+            {mode === 'transfer' ? (
+              <p className="text-xs text-muted-foreground">
+                Muda o saldo das contas, mas não conta como receita nem despesa.
+              </p>
+            ) : null}
           </div>
 
+          {mode === 'transfer' ? (
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { id: 'tx-from', label: 'De', value: fromAccountId, onChange: setFromAccountId, placeholder: 'Conta de origem' },
+                { id: 'tx-to', label: 'Para', value: toAccountId, onChange: setToAccountId, placeholder: 'Conta de destino' },
+              ].map((side) => (
+                <div key={side.id} className="min-w-0 space-y-1.5">
+                  <Label htmlFor={side.id}>{side.label}</Label>
+                  <Select value={side.value} onValueChange={side.onChange}>
+                    <SelectTrigger id={side.id} className="w-full">
+                      <SelectValue placeholder={side.placeholder} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {banks.map((bank) => (
+                        <SelectItem key={bank.id} value={String(bank.id)}>
+                          {bank.name}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={OUTSIDE}>Outra conta (fora do app)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
           <div className="space-y-1.5">
-            <Label htmlFor="tx-desc">Descrição</Label>
+            <Label htmlFor="tx-desc">{mode === 'transfer' ? 'Descrição (opcional)' : 'Descrição'}</Label>
             <Input
               id="tx-desc"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Ex.: Supermercado"
+              placeholder={mode === 'transfer' ? 'Ex.: reserva' : 'Ex.: Supermercado'}
             />
           </div>
 
@@ -327,6 +381,11 @@ export function TransactionWizard({
                   value={count}
                   onChange={(event) => setCount(event.target.value)}
                 />
+              </div>
+            ) : mode === 'transfer' ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="tx-date">Data</Label>
+                <DateField id="tx-date" value={date} onChange={setDate} />
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -418,54 +477,56 @@ export function TransactionWizard({
             </label>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="tx-date">
-                {mode === 'installment' || mode === 'recurring' ? 'Início' : 'Data'}
-              </Label>
-              <DateField id="tx-date" value={date} onChange={setDate} />
+          {mode !== 'transfer' ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="tx-date">
+                  {mode === 'installment' || mode === 'recurring' ? 'Início' : 'Data'}
+                </Label>
+                <DateField id="tx-date" value={date} onChange={setDate} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Categoria</Label>
+                {showCategoryInput ? (
+                  <div className="flex gap-2">
+                    <Input
+                      value={categoryName}
+                      onChange={(event) => setCategoryName(event.target.value)}
+                      placeholder="Nova categoria"
+                    />
+                    {hasCategories ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setCreatingCategory(false)
+                          setCategoryName('')
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <Select value={categoryId} onValueChange={handleCategorySelect}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={String(category.id)}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                      <SelectSeparator />
+                      <SelectItem value={NEW_CATEGORY}>+ Criar nova categoria</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Categoria</Label>
-              {showCategoryInput ? (
-                <div className="flex gap-2">
-                  <Input
-                    value={categoryName}
-                    onChange={(event) => setCategoryName(event.target.value)}
-                    placeholder="Nova categoria"
-                  />
-                  {hasCategories ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setCreatingCategory(false)
-                        setCategoryName('')
-                      }}
-                    >
-                      Cancelar
-                    </Button>
-                  ) : null}
-                </div>
-              ) : (
-                <Select value={categoryId} onValueChange={handleCategorySelect}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={String(category.id)}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                    <SelectSeparator />
-                    <SelectItem value={NEW_CATEGORY}>+ Criar nova categoria</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
+          ) : null}
 
           {mode === 'installment' && parcels.length > 0 ? (
             <div className="space-y-2 rounded-lg border border-border p-3">

@@ -55,6 +55,16 @@ describe('summarizeSpreadsheet', () => {
     })
   })
 
+  it('ignores transfers between own accounts', () => {
+    const summary = summarizeSpreadsheet([
+      row({ transactionType: 'Income', debitType: 'Receita', amount: 100, isPaid: true }),
+      row({ transactionType: 'Income', debitType: 'Transferência', amount: 2000, isPaid: true }),
+      row({ debitType: 'Transferência', amount: 2000, isPaid: true }),
+    ])
+
+    expect(summary).toMatchObject({ income: 100, incomeCount: 1, expense: 0, expenseCount: 0, paid: 0, balance: 100 })
+  })
+
   it('returns zeros for an empty list', () => {
     const summary = summarizeSpreadsheet([])
     expect(summary.income).toBe(0)
